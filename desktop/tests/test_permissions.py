@@ -19,3 +19,14 @@ class PermissionTests(unittest.TestCase):
         p.revoke_all(); self.assertFalse(any(p.allowed(c) for c in CAPABILITIES))
         with self.assertRaises(ValueError): p.set('unknown',True)
         with self.assertRaises(ValueError): p.set(COPY_SNIPPETS,1)
+
+    def test_grant_all_is_atomic_and_does_not_affect_another_session(self):
+        changes=[]
+        permission=Permissions(lambda:changes.append(
+            (permission.revision, sum(permission.allowed(key) for key in CAPABILITIES))))
+        permission.grant_all()
+        permission.grant_all()
+        self.assertEqual(changes,[(1,len(CAPABILITIES))])
+        self.assertFalse(Permissions().allowed(SEARCH_CAPTURE))
+        permission.revoke_all()
+        self.assertEqual(changes[-1],(2,0))

@@ -136,6 +136,14 @@ class Permissions:
             self._grants.clear()
             self._on_change()
 
+    def grant_all(self):
+        """Apply a confirmed batch atomically to this in-memory session."""
+        updated = set(CAPABILITIES)
+        if self._grants != updated:
+            self._grants = updated
+            self._revision += 1
+            self._on_change()
+
     def require(self, capability):
         if not self.allowed(capability):
             raise PermissionError('Permissão não concedida nesta sessão.')

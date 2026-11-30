@@ -1,7 +1,7 @@
 """Permission management with visible session scope and immediate revocation."""
 import tkinter as tk
 from tkinter import ttk
-from aeris.consent_ui import ask_permission
+from aeris.consent_ui import ask_confirmation, ask_permission
 from aeris.scroll_area import scroll_area
 from aeris.permissions import CAPABILITIES
 from aeris.registry import normalize
@@ -37,6 +37,14 @@ class PermissionsWindow:
         ttk.Checkbutton(filters,text='Somente autorizados',variable=self.granted_only,command=self.refresh).pack(side='left',padx=6)
         ttk.Button(filters,text='Limpar',command=self.clear_filters).pack(side='right')
         ttk.Label(frame,textvariable=self.status,wraplength=640).pack(anchor='w')
+        actions=ttk.Frame(frame)
+        actions.pack(side='bottom',fill='x',pady=(8,0))
+        self.grant_all_button=ttk.Button(actions,text='Autorizar todos nesta sessão',
+                                        command=lambda:self.change_all(True))
+        self.grant_all_button.pack(side='left',fill='x',expand=True)
+        self.revoke_all_button=ttk.Button(actions,text='Revogar todos os acessos',
+                                         command=lambda:self.change_all(False),style='Aeris.Stop.TButton')
+        self.revoke_all_button.pack(side='left',fill='x',expand=True,padx=(6,0))
         cards=scroll_area(frame)
         for col in range(2): cards.columnconfigure(col,weight=1,uniform='permissions')
         for i,(key, (label, desc)) in enumerate(CAPABILITIES.items()):
@@ -46,14 +54,16 @@ class PermissionsWindow:
             ttk.Label(row, text=desc, wraplength=290).pack(anchor='w')
             button = ttk.Button(row, command=lambda k=key: self.toggle(k))
             button.pack(anchor='w', pady=3); self.buttons[key] = button
-        ttk.Button(frame,text='Revogar todos os acessos',command=self.hub.permissions.revoke_all,style='Aeris.Stop.TButton').pack(fill='x',pady=6)
         self.refresh()
 
     def clear_filters(self):
         self.query.set(''); self.granted_only.set(False); self.refresh()
 
     def refresh(self):
-        self.summary.set(f'{sum(self.hub.permissions.allowed(k) for k in CAPABILITIES)}/{len(CAPABILITIES)} acessos autorizados nesta sessão')
+        count=sum(self.hub.permissions.allowed(k) for k in CAPABILITIES)
+        self.summary.set(f'{count}/{len(CAPABILITIES)} acessos autorizados nesta sessão')
+        self.grant_all_button.configure(state='normal' if count < len(CAPABILITIES) else 'disabled')
+        self.revoke_all_button.configure(state='normal' if count else 'disabled')
         words=normalize(self.query.get()).split()
         index=0
         for key, button in self.buttons.items():
@@ -78,3 +88,31 @@ class PermissionsWindow:
             self.status.set('Permissões alteradas. Confirme novamente.'); self.refresh(); return
         permissions.set(key,granted)
         self.status.set('Acesso autorizado nesta sessão.' if granted else 'Acesso revogado.')
+
+    def change_all(self, grant):
+        permissions=self.hub.permissions
+        revision=permissions.revision
+        if grant:
+            title='Autorizar todos os acessos internos?'
+            description=(f'Autorizar {len(CAPABILITIES)} acessos do Aeris até fechar ou limpar a sessão, '
+                         'incluindo microfone, tela, área de transferência, dados protegidos e chat externo. '
+                         'O Windows continua controlando os dispositivos. O Aeris continua pedindo as '
+                         'confirmações específicas, como enviar ao chat externo ou restaurar uma cópia.')
+        else:
+            title='Revogar todos os acessos internos?'
+            description=('Interrompe as atividades que dependem de acesso e bloqueia novas operações. '
+                         'Dados já copiados, gravados ou enviados permanecem nos seus destinos.')
+        if not ask_confirmation(self.window,self.hub.settings.appearance.theme,title,description):
+            return
+        if not self.window.winfo_exists():
+            return
+        if permissions is not self.hub.permissions or revision!=permissions.revision:
+            self.status.set('Permissões alteradas. Confirme novamente.')
+            self.refresh()
+            return
+        if grant:
+            permissions.grant_all()
+        else:
+            permissions.revoke_all()
+        self.status.set('Acessos autorizados nesta sessão.' if grant else 'Todos os acessos internos foram revogados.')
+        self.refresh()
