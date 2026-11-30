@@ -67,7 +67,7 @@ NEXT_TOOL_GUIDES = {
         'Use para dividir um objetivo de estudo em tópicos e acompanhar sua conclusão.',
         'Crie uma trilha antes de adicionar tópicos. Informe uma estimativa inteira de minutos por tópico.',
         'Crie uma trilha fictícia chamada Inglês, adicione Vocabulário com 20 minutos, reordene os tópicos e marque os concluídos conforme avança.',
-        'A barra mostra a proporção de tópicos concluídos. Os minutos representam estimativas. Para manter os registros, confira Cópias protegidas em Privacidade.',
+        'A barra mostra a proporção de tópicos concluídos. Os minutos representam estimativas. Para manter os registros, abra a aba Cópias em Privacidade.',
         'Se um tópico concluído estiver oculto, desmarque Somente tópicos pendentes. Para continuar o estudo depois, confira se a cópia protegida foi feita.'),
     'Research': Guide(
         'Use para organizar referências que encontrou, por exemplo, livros e artigos de um projeto.',
@@ -156,7 +156,7 @@ NEXT_TOOL_GUIDES = {
     'Privacy': Guide(
         'Use para rever acessos, dados temporários e cópias protegidas do Aeris.',
         'A visão geral funciona na sessão. As cópias protegidas dependem do perfil Windows e das confirmações da operação.',
-        'Abra Visão geral e Permissões. Para um exemplo fictício, use Mascarar texto e gere a prévia. Para guardar um registro suportado, confira Cópias protegidas.',
+        'Consulte Visão geral e Acessos. Para um exemplo fictício, abra Mascarar e gere a prévia. Para guardar um registro suportado, use a aba Cópias.',
         'O inventário descreve itens conhecidos. A máscara cobre padrões selecionados e requer revisão. Limpar a sessão descarta dados temporários, preservando as cópias protegidas.',
         'Se um dado privado ainda aparecer na prévia, remova-o manualmente antes de compartilhar. Revogue acessos para interromper novos usos.'),
     'Link': Guide(

@@ -12,7 +12,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
 | M06 | Pergunta por texto e exportação revisada de atas em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, transcrição real e homologação completa dos dez fluxos continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote e guias em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
-| M08 | Feedback e ajuda em fonte | [Relatório](redesign-3-m08-evidence.md). Usabilidade, tutoriais restantes, idiomas e revisão pelo responsável. |
+| M08 | Feedback e 50 guias PT-BR em fonte | [Relatório](redesign-3-m08-evidence.md). Validação de usabilidade, tradução dos guias e revisão pelo responsável pendentes. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional em fonte | [Relatório](redesign-3-m11-evidence.md). Site publicado provém de `main`. A revisão no navegador e a promoção da prévia continuam em aberto. |
@@ -25,3 +25,9 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - Desktop em `b39ee36`. O [CI de regressão](https://github.com/Kgasil/aeris/actions/runs/46472214198) encontrou 671 testes, com 667 aprovações e quatro testes ignorados. Os workflows de shell e instalação também passaram nesse commit. As janelas verificadas depois do pedido de pausa no computador do responsável foram executadas somente nos runners hospedados.
 - Prévia institucional em `eba6197`. [CI de fonte](https://github.com/Kgasil/aeris/actions/runs/46471946846) aprovado. A navegação automatizada da prévia ficou pendente porque a abertura do endereço local não foi autorizada pelo navegador.
 - Retomar com a revisão funcional dos fluxos abertos do Desktop, a recuperação da cópia privada do protótipo e a homologação física de áudio, imagem e instalação. Provisionamento privado abre M09. Conclusão e lançamento continuam sujeitos ao aceite do candidato e à evidência do pacote exato.
+
+## Retomada em 30/11/2026
+
+- Em `c67fe09`, o Desktop passou em 684 testes de regressão, com quatro ignorados, e em 51 roteiros de interface. Os roteiros usam dados fictícios e substituições quando indicado, como áudio e OCR. As evidências cobrem a versão de código-fonte. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46510341528) · [Fluxos](https://github.com/Kgasil/aeris/actions/runs/46510341562)
+- O painel de privacidade ganhou um resumo dos dados e uma confirmação de revogação comum à tela de permissões. Os 50 guias estão acessíveis na biblioteca. Reuniões exporta uma ata revisada para o destino escolhido e Voz e áudio oferece um teste opt-in da saída padrão.
+- A cópia aprovada do HTML ainda não foi localizada nas pastas pesquisadas ou no Google Drive acessível. A verificação física de microfone, saída e captura segue em aberto. O Windows cliente havia informado ausência de reconhecedores de fala nos três idiomas previstos.
