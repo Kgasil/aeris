@@ -8,6 +8,7 @@ from aeris.theme import PALETTES
 class AppearanceWindow:
     def __init__(self,hub):
         self.hub=hub; self.window=tk.Toplevel(hub.root); self.window.title('Aeris · Aparência')
+        self.feedback=None
         self.window.transient(hub.root); self.window.geometry('620x650'); self.window.minsize(450,420)
         self.window.protocol('WM_DELETE_WINDOW',self.close); self.window.bind('<Escape>',lambda _:self.close())
         p=hub.settings.appearance
@@ -26,6 +27,7 @@ class AppearanceWindow:
         ttk.Button(buttons,text='Cancelar',command=self.close).pack(side='right',padx=6)
         if hasattr(hub,'open_lifecycle'):
             ttk.Button(shell,text='Configuração da IA, voz e desinstalação',command=hub.open_lifecycle).pack(fill='x',pady=(0,8))
+            ttk.Button(shell,text='Ajuda e feedback',command=self.open_feedback).pack(fill='x',pady=(0,8))
         tabs=ttk.Notebook(shell); tabs.pack(fill='both',expand=True); tabs.enable_traversal()
         general=ttk.Frame(tabs); favorites=ttk.Frame(tabs)
         tabs.add(general,text='Aparência'); tabs.add(favorites,text='Favoritos')
@@ -55,6 +57,16 @@ class AppearanceWindow:
         for v in (self.corner,self.panel,self.icon,self.opacity,self.enabled,self.floating,self.topmost,self.theme): trace_window(self.window, v, self.preview)
         self.bind_scroll_children(frame)
         self.bind_scroll_children(favorite_content)
+    def open_feedback(self):
+        from aeris.feedback_ui import FeedbackWindow
+        if self.feedback is not None and self.feedback.window.winfo_exists():
+            self.feedback.window.lift()
+        else:
+            self.feedback=FeedbackWindow(self.window,self.hub.settings.appearance.theme)
+    def close_feedback(self):
+        if self.feedback is not None and self.feedback.window.winfo_exists():
+            self.feedback.window.destroy()
+        self.feedback=None
     def scroll_content(self,parent):
         canvas=tk.Canvas(parent,highlightthickness=0,takefocus=True,height=200)
         canvas._aeris_scroll=True

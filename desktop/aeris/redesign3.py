@@ -336,6 +336,8 @@ class RedesignHub(ExperienceHub):
         self.refresh_rail()
     def clear_session(self):
         if not super().clear_session(): return False
+        if self.alive(self.appearance_window):
+            self.appearance_window.close_feedback()
         self.home_input.delete("1.0","end")
         if self.library is not None: self.library.refresh()
         return True

@@ -12,7 +12,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md). Homologação individual de 20 fluxos e aceite visual pendentes. |
 | M06 | Pergunta por texto no painel de tela verificada em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, reuniões e homologação dos dez fluxos continuam abertas. |
 | M07 | Controles de acesso em lote em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante, privacidade e configurações continuam abertas. |
-| M08 | A iniciar | Usabilidade, tutoriais restantes, idiomas e revisão pelo responsável. |
+| M08 | Feedback e ajuda em fonte | [Relatório](redesign-3-m08-evidence.md). Usabilidade, tutoriais restantes, idiomas e revisão pelo responsável. |
 | M09 | Dependência externa identificada | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional em fonte | [Relatório](redesign-3-m11-evidence.md). Site publicado provém de `main`. A revisão no navegador e a promoção da prévia continuam em aberto. |
