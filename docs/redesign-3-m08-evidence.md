@@ -6,5 +6,6 @@ Estado em 30/11/2026: incremento de código-fonte. A homologação de usabilidad
 - A ação **Abrir issue pública** exige confirmação e abre o endereço fixo no GitHub sem incluir o rascunho. O usuário pode copiar o que revisou manualmente. A política oficial de segurança está disponível por ação explícita. O Aeris não coleta logs nem envia o relato.
 - Fechar a janela ou limpar a sessão descarta o rascunho. As operações não criam arquivo nem alteram o clipboard por conta própria. O editor e a prévia aceitam navegação por teclado.
 - A validação local executou apenas o teste de conteúdo sem interface e a verificação de sintaxe. O teste Tk de confirmação, invalidação e endereço fixo foi incluído na regressão hospedada. A revisão visual permanece pendente.
+- A regressão hospedada confirmou o código de [b39ee36](https://github.com/Kgasil/aeris/commit/b39ee361b54d86099286559fdcfd2c5296331fef). 671 testes descobertos, 667 passaram e quatro foram ignorados. [Workflow do Desktop](https://github.com/Kgasil/aeris/actions/runs/46472214198)
 
 Reverter a janela, o acesso em Configurações e a integração com a limpeza de sessão como unidade.

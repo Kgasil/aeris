@@ -13,9 +13,15 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M06 | Pergunta por texto no painel de tela verificada em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, reuniões e homologação dos dez fluxos continuam abertas. |
 | M07 | Controles de acesso em lote em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante, privacidade e configurações continuam abertas. |
 | M08 | Feedback e ajuda em fonte | [Relatório](redesign-3-m08-evidence.md). Usabilidade, tutoriais restantes, idiomas e revisão pelo responsável. |
-| M09 | Dependência externa identificada | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
+| M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional em fonte | [Relatório](redesign-3-m11-evidence.md). Site publicado provém de `main`. A revisão no navegador e a promoção da prévia continuam em aberto. |
 | M12 | A iniciar | Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação. |
 
 As validações físicas e os acessos externos permanecem em aberto. Incrementos de código-fonte independentes podem avançar com esse registro, preservando o fluxo anterior e as barreiras de publicação. O branch continua em desenvolvimento. Nenhuma avaliação de 90/100 foi atribuída.
+
+## Ponto de retomada
+
+- Desktop em `b39ee36`. O [CI de regressão](https://github.com/Kgasil/aeris/actions/runs/46472214198) encontrou 671 testes, com 667 aprovações e quatro testes ignorados. Os workflows de shell e instalação também passaram nesse commit. As janelas verificadas depois do pedido de pausa no computador do responsável foram executadas somente nos runners hospedados.
+- Prévia institucional em `eba6197`. [CI de fonte](https://github.com/Kgasil/aeris/actions/runs/46471946846) aprovado. A navegação automatizada da prévia ficou pendente porque a abertura do endereço local não foi autorizada pelo navegador.
+- Retomar com a revisão funcional dos fluxos abertos do Desktop, a recuperação da cópia privada do protótipo e a homologação física de áudio, imagem e instalação. Provisionamento privado abre M09. Conclusão e lançamento continuam sujeitos ao aceite do candidato e à evidência do pacote exato.
