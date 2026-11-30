@@ -1,0 +1,121 @@
+name: Aeris 3.0 M02 source acceptance
+on:
+  push:
+    branches: [development/aeris-redesign-3]
+    paths:
+      - 'desktop/aeris/setup_lifecycle*.py'
+      - 'desktop/aeris/ai_setup.py'
+      - 'desktop/aeris/experience.py'
+      - 'desktop/aeris/redesign3.py'
+      - 'desktop/aeris/appearance_ui.py'
+      - 'desktop/tests/test_setup_lifecycle*.py'
+      - '.github/workflows/redesign3-m02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aeris-redesign3-m02
+  cancel-in-progress: true
+jobs:
+  source-review:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+      - name: Focused source tests and M01 regression
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force evidence | Out-Null
+          $e=(Resolve-Path evidence).Path
+          Push-Location desktop
+          try {
+            python -m compileall -q aeris/setup_lifecycle.py aeris/setup_lifecycle_ui.py aeris/ai_setup.py aeris/experience.py aeris/redesign3.py aeris/appearance_ui.py
+            if ($LASTEXITCODE -ne 0) {throw 'Syntax failed'}
+            python -m unittest -v tests.test_setup_lifecycle tests.test_setup_lifecycle_ui tests.test_ai_setup tests.test_redesign3 tests.test_experience 2>&1 | Tee-Object -FilePath "$e/m02-tests.log"
+            if ($LASTEXITCODE -ne 0) {throw 'M02 tests failed'}
+            if (Select-String -Path "$e/*.log" -Pattern 'Exception in Tkinter callback|main thread is not in main loop|Tcl_AsyncDelete' -Quiet) {throw 'Tk lifecycle error'}
+          } finally {Pop-Location}
+      - name: Read-only speech diagnostics and real UI captures with synthetic installation state
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $env:AERIS_EVIDENCE=(Resolve-Path evidence).Path
+          Push-Location desktop
+          try {
+            @'
+          import json,os,tempfile,time,tkinter as tk,threading
+          from pathlib import Path
+          from unittest.mock import patch
+          from aeris.redesign3 import RedesignHub
+          from aeris.settings import Settings
+          from aeris.screen_context import capture_process,read_capture
+          from aeris.setup_lifecycle import probe_speech
+          e=Path(os.environ["AERIS_EVIDENCE"])
+          try:
+              report={"status":"OBSERVED","locales":probe_speech()}
+          except (OSError,ValueError) as exc:
+              report={"status":"UNAVAILABLE","reason":str(exc)}
+          (e/"speech-hosted-readonly.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+          with tempfile.TemporaryDirectory() as d:
+              root=tk.Tk()
+              hub=RedesignHub(root,Settings(Path(d)/"settings.json"))
+              root.geometry("980x680+8+8");root.update()
+              def capture(name,window):
+                  window.lift();root.update();time.sleep(.25);root.update()
+                  (e/name).write_bytes(read_capture(capture_process()))
+              w=hub.open_lifecycle()
+              w.window.geometry("660x650+60+25")
+              capture("m02-setup-dark.png",w.window)
+              with patch("aeris.setup_lifecycle_ui.probe_speech",return_value={"pt-BR":(False,True),"en-US":(True,True),"es-ES":(False,False)}):
+                  w.diagnostic()
+                  until=time.monotonic()+5
+                  while w.busy and time.monotonic()<until:
+                      root.update();time.sleep(.03)
+              assert not w.busy
+              capture("m02-speech-diagnostic-synthetic.png",w.window)
+              w.show_removal();root.update()
+              removal=[x for x in w.window.winfo_children() if isinstance(x,tk.Toplevel)][0]
+              removal.geometry("580x450+105+90")
+              capture("m02-removal.png",removal)
+              removal.destroy();w.close()
+              hub.navigate("chat");root.update()
+              ui=hub.conversation
+              release=threading.Event()
+              def fake(model,cancel,progress,*,download):
+                  progress(("download","SIMULAÇÃO DE TESTE · camada de modelo",524288,1048576))
+                  while not release.is_set() and not cancel.is_set():cancel.wait(.02)
+                  if cancel.is_set():raise InterruptedError("Cancelado.")
+                  return model
+              with patch.object(ui.ai_runtime,"prepare",side_effect=fake):
+                  ui.begin_ai_setup("qwen2.5:1.5b",download=True)
+                  until=time.monotonic()+5
+                  while float(ui.setup_bar.cget("value"))!=3 and time.monotonic()<until:
+                      root.update();time.sleep(.03)
+                  assert float(ui.setup_bar.cget("value"))==3
+                  assert not ui.activity_progress.winfo_manager()
+                  capture("m02-ai-progress-synthetic.png",root)
+                  release.set()
+                  until=time.monotonic()+5
+                  while ui.busy and time.monotonic()<until:
+                      root.update();time.sleep(.03)
+                  assert not ui.busy
+              hub.toggle_theme();hub.navigate("home");root.update()
+              w=hub.open_lifecycle();w.window.geometry("660x650+60+25")
+              capture("m02-setup-light.png",w.window)
+              w.close();root.destroy()
+          '@ | python -
+            if ($LASTEXITCODE -ne 0) {throw 'Native capture failed'}
+          } finally {Pop-Location}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: aeris-redesign3-m02-source-evidence
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: warn
