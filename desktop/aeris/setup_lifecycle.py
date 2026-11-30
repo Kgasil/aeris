@@ -12,6 +12,8 @@ import subprocess
 import tempfile
 import time
 import threading
+import shutil
+import stat
 from aeris.safe_input import bounded_read, strict_json
 
 LOCALES = {"pt-BR":"Português (Brasil)", "en-US":"Inglês (EUA)", "es-ES":"Espanhol (Espanha)"}
@@ -50,7 +52,7 @@ class Inventory:
         if not isinstance(data,dict) or data.get("schema")!=1 or not isinstance(data.get("components"),dict):
             raise ValueError("Inventário inválido; remoção bloqueada.")
         rows=data["components"]
-        if any(k not in KEYS or v not in STATES for k,v in rows.items()):
+        if any(k not in KEYS or type(v) is not str or v not in STATES or (v=="exclusive" and k!="private-models") for k,v in rows.items()):
             raise ValueError("Inventário inválido; remoção bloqueada.")
         return rows
     def record(self,key,state):
@@ -172,3 +174,36 @@ def removal_plan(inventory):
 def open_windows_apps():
     if os.name!="nt": raise OSError("Desinstalação pelo Windows indisponível.")
     os.startfile("ms-settings:appsfeatures")
+
+def safe_private_path(path):
+    """Reject symlinks, junctions and other reparse points, including ancestors."""
+    path=Path(path).absolute()
+    for p in (path,*path.parents):
+        try: info=p.lstat()
+        except FileNotFoundError: continue
+        if stat.S_ISLNK(info.st_mode) or getattr(info,"st_file_attributes",0)&0x400:
+            raise ValueError("Pasta redirecionada; operação bloqueada.")
+    return path
+
+def remove_private_models(settings_path, inventory, *, confirmed=False):
+    """Only the dedicated store, not the parent, OS packages or personal files."""
+    if not confirmed: raise PermissionError("Confirme a remoção dos modelos.")
+    if inventory.read().get("private-models")!="exclusive":
+        raise ValueError("Propriedade exclusiva não registrada. Preserve os modelos.")
+    root=safe_private_path(Path(settings_path).parent/"local-ai")
+    models=safe_private_path(root/"models")
+    choice=safe_private_path(root/"choice.json")
+    if models.exists():
+        if not models.is_dir(): raise ValueError("Armazenamento inválido.")
+        # Check every entry without following directory links.
+        for base,dirs,files in os.walk(models,followlinks=False):
+            for name in dirs+files:
+                p=Path(base)/name
+                info=p.lstat()
+                if stat.S_ISLNK(info.st_mode) or getattr(info,"st_file_attributes",0)&0x400:
+                    raise ValueError("Redirecionamento encontrado; remoção bloqueada.")
+                if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+                    raise ValueError("Entrada não regular; remoção bloqueada.")
+        shutil.rmtree(models)
+    if choice.is_file(): choice.unlink()
+    inventory.record("private-models","removed")
