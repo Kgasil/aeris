@@ -15,10 +15,15 @@ def main():
             return 0
         except OSError:
             return 1
-    configure = sys.argv[1:] == ['--configure-ai']
-    if sys.argv[1:] and not configure:
+    args = sys.argv[1:]
+    redesign = args in (['--redesign-3'], ['--redesign-3', '--configure-ai'])
+    configure = args in (['--configure-ai'], ['--redesign-3', '--configure-ai'])
+    if args and not (configure or redesign):
         return 2
-    from aeris.experience import main as run_hub
+    if redesign:
+        from aeris.redesign3 import main as run_hub
+    else:
+        from aeris.experience import main as run_hub
     try:
         with application_lock() as acquired:
             if not acquired:
