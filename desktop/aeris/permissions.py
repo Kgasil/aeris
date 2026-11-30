@@ -46,6 +46,7 @@ STORAGE_AUTO = 'storage.auto'
 STORAGE_LOAD = 'storage.load'
 STORAGE_DELETE = 'storage.delete'
 COMPANION_CHAT = 'companion.chat'
+COMPANION_EXTERNAL = 'companion.external'
 COMPANION_MIC = 'companion.mic'
 COMPANION_SPEAK = 'companion.speak'
 COMPANION_SCREEN = 'companion.screen'
@@ -55,6 +56,7 @@ CAPABILITIES = {
     COMPANION_SCREEN: ('Assistente → Tela', 'Capturar a tela principal após ação explícita, ou iniciar acompanhamento autorizado de até 5 minutos e 20 capturas. Enviar somente a imagem revisada ao modelo local de visão mediante confirmação separada.'),
     INTEGRATION_RUN: ('Integrações entre ferramentas', 'Transferir registros salvos entre Meeting, Checklist, Reminder, Learn, Flashcards e Research após prévia e confirmação.'),
     COMPANION_CHAT: ('Assistente → IA local', 'Enviar mensagens e histórico da conversa ou uma solicitação isolada de sugestão de comando ao servidor Ollama local.'),
+    COMPANION_EXTERNAL: ('Assistente → Chat externo', 'Enviar somente o texto revisado ao destino HTTPS escolhido, após confirmar cada envio e os possíveis custos e retenção do provedor.'),
     COMPANION_MIC: ('Assistente → Microfone', 'Usar o microfone do Windows para ditado explícito ou transcrição de reunião iniciada pelo usuário. A transcrição ocorre em blocos; pode ser interrompida.'),
     COMPANION_SPEAK: ('Assistente → Voz', 'Ler respostas por voz local do Windows; leitura automática opcional na janela.'),
     STORAGE_AUTO: ('Storage → Automático', 'Autorizar salvamento periódico apenas nos módulos selecionados nesta sessão.'),

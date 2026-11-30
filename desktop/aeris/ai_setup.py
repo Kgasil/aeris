@@ -17,9 +17,10 @@ import threading
 import time
 
 from aeris.safe_input import bounded_read, strict_json
-from aeris.setup_lifecycle import Inventory, safe_private_path
+from aeris.model_catalog import MODEL_BY_TAG
+from aeris.setup_lifecycle import Inventory, safe_private_path, validate_private_model_tree
 
-MODELS = {'qwen2.5:1.5b': 3, 'qwen2.5vl:3b': 6}  # minimum free GiB for model store
+MODELS = {tag: spec.minimum_disk_gib for tag, spec in MODEL_BY_TAG.items()}
 DEFAULT_PORT = 11434
 MANAGED_PORT = 11435
 _port = DEFAULT_PORT
@@ -158,15 +159,18 @@ class ManagedRuntime:
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', MANAGED_PORT))
 
-    def _ready(self):
+    def _server_version(self):
         conn = http.client.HTTPConnection('127.0.0.1', MANAGED_PORT, timeout=2)
         try:
             conn.request('GET','/api/version')
             reply = conn.getresponse()
             obj = strict_json(reply.read(1025),1024)
-            return reply.status == 200 and isinstance(obj,dict) and isinstance(obj.get('version'),str)
+            if reply.status == 200 and isinstance(obj, dict):
+                version = obj.get('version')
+                if isinstance(version, str) and re.fullmatch(r'\d{1,3}\.\d{1,3}\.\d{1,3}(?:[-+][A-Za-z0-9.-]+)?', version):
+                    return version
         except (OSError, ValueError, http.client.HTTPException):
-            return False
+            return None
         finally:
             conn.close()
 
@@ -181,6 +185,26 @@ class ManagedRuntime:
                     p.kill()
                     p.wait(timeout=3)
 
+    def remove_model(self, model, *, connection_factory=http.client.HTTPConnection):
+        """Remove a known model only on the Aeris-owned server and model store."""
+        if model not in MODELS or self.inventory.read().get('private-models') != 'exclusive':
+            raise ValueError('O Aeris não confirmou a propriedade deste modelo.')
+        with self.lock:
+            if self.process is None or self.process.poll() is not None or local_port() != MANAGED_PORT:
+                raise OSError('Inicie a IA gerenciada pelo Aeris para remover um modelo.')
+            validate_private_model_tree(self.models)
+            safe_private_path(self.choice)
+            connection = connection_factory('127.0.0.1', MANAGED_PORT, timeout=10)
+            try:
+                body = json.dumps({'model': model}).encode()
+                connection.request('DELETE', '/api/delete', body, {'Content-Type': 'application/json'})
+                if connection.getresponse().status != 200:
+                    raise OSError('O Ollama não confirmou a remoção do modelo.')
+            finally:
+                connection.close()
+        if load_choice(self.choice) == model:
+            self.choice.unlink(missing_ok=True)
+
     def prepare(self, model, cancel, progress, *, download):
         if os.name != 'nt':
             raise OSError('A configuração integrada está disponível no Windows.')
@@ -192,13 +216,12 @@ class ManagedRuntime:
         check_cancel(cancel)
         progress(('check','Verificando instalação e espaço disponível…',None,None))
         safe_private_path(self.root)
+        safe_private_path(self.models)
         new_store=not self.root.exists()
         self.models.mkdir(parents=True, exist_ok=True)
         if new_store: self.inventory.record('private-models','exclusive')
         env = runtime_env(self.models)
         exe = installed_executable(local)
-        if download and shutil.disk_usage(self.models).free < MODELS[model]*1024**3:
-            raise OSError('Espaço insuficiente. Libere espaço ou escolha o modo leve.')
         if exe is not None and 'ollama' not in self.inventory.read():
             self.inventory.record('ollama','preexisting')
         if exe is None:
@@ -231,17 +254,27 @@ class ManagedRuntime:
                         creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
                 p = self.process
             deadline = time.monotonic()+45
-            while not self._ready():
+            version = self._server_version()
+            while version is None:
                 check_cancel(cancel)
                 if p.poll() is not None or time.monotonic() >= deadline:
                     raise OSError('O servidor local não iniciou. Confira o Ollama e tente novamente.')
                 cancel.wait(.5)
+                version = self._server_version()
             if p.poll() is not None:
                 raise OSError('O servidor local terminou inesperadamente.')
+            minimum = MODEL_BY_TAG[model].minimum_ollama
+            if minimum is not None:
+                current = tuple(int(part) for part in re.match(r'\d+\.\d+\.\d+', version)[0].split('.'))
+                required = tuple(int(part) for part in minimum.split('.'))
+                if current < required:
+                    raise OSError(f'Atualize o Ollama. {model} exige a versão {minimum} ou superior.')
             from aeris.screen_context import installed_models
             if model not in installed_models():
                 if not download:
                     raise OSError('Modelo ausente. Clique Preparar IA para baixá-lo.')
+                if shutil.disk_usage(self.models).free < MODELS[model]*1024**3:
+                    raise OSError('Espaço insuficiente. Libere espaço ou escolha um modelo menor.')
                 progress(('download','Solicitando modelo ao Ollama…',None,None))
                 pull_model(model,cancel,progress)
             check_cancel(cancel)

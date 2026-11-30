@@ -1,0 +1,42 @@
+{
+  "ollama_version": "0.40.19",
+  "model": "qwen2.5vl:3b",
+  "model_digest": "85ba0d3634ea7ffa04c0d5d39d7830c94a69c5c63fdb5e4bf1af6251440aae96",
+  "cache_files_size_checked": 7,
+  "cache_bytes": 3200628170,
+  "product_stream_timeout_seconds": 180,
+  "isolated_runtime_ready_seconds": 2.6426066999847535,
+  "hardware": {
+    "ram_bytes": 17127649280,
+    "free_disk_bytes": 163553718272,
+    "logical_cpus": 12
+  },
+  "samples": [
+    {
+      "first_text_seconds": 35.80990880000172,
+      "elapsed_seconds": 36.195301100000506,
+      "load_seconds": 35.1383189,
+      "tokens_per_second": 29.70223509319076
+    },
+    {
+      "first_text_seconds": 0.04673849997925572,
+      "elapsed_seconds": 0.4481132999935653,
+      "load_seconds": 0.0052607,
+      "tokens_per_second": 29.89588757153214
+    }
+  ],
+  "working_set_100ms_process_tree_sample": {
+    "server_peak_bytes": 35643392,
+    "runners_peak_bytes": 2349137920,
+    "tree_peak_bytes": 2384781312,
+    "samples": 333
+  },
+  "resident": [
+    {
+      "name": "qwen2.5vl:3b",
+      "size": 2760806235,
+      "size_vram": 2760806235
+    }
+  ],
+  "scope": "Two synthetic text requests. No images, no pull, no model-store writes to the original cache."
+}

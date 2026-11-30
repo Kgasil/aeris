@@ -114,14 +114,15 @@ class CompanionWindow:
             if not self.start(COMPANION_CHAT,lambda:(text,chat(model,history,text))): return
         except (ValueError,PermissionError) as exc: self.status.set(str(exc)); return
         self.input.delete('1.0','end'); self.status.set('Consultando modelo local...')
-    def suggest(self):
+    def suggest(self, model=None):
         if self.busy: return
         try:
             self.hub.permissions.require(COPILOT_RUN)
             self.hub.permissions.require(COMPANION_CHAT)
             original=self.input.get('1.0','end-1c'); text=validate_message(original)
             if len(text)>500: raise ValueError('Solicitação de ação: até 500 caracteres.')
-            model=self.model.get().strip(); self.discard_candidate()
+            model=self.model.get().strip() if model is None else model
+            self.discard_candidate()
             if not self.start(COMPANION_CHAT,lambda:(original,suggest_command(model,text)),kind='suggest'): return
         except (ValueError,PermissionError) as exc: self.status.set(str(exc)); return
         self.status.set('Interpretando solicitação no modelo local. Nenhuma ação executada.')

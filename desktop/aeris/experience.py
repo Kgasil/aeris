@@ -17,6 +17,8 @@ from aeris.vision_session import VisionSession, INTERVAL_MS, MAX_SECONDS, MAX_FR
 from aeris.visual_question import VisualQuestion
 from aeris.ready import inspect_environment, model_selection, check_model, test_model_response, TEST_PROMPT
 from aeris.ai_setup import ManagedRuntime, load_choice, reset_endpoint
+from aeris.model_catalog import MODEL_BY_TAG
+from aeris.model_performance import measure_model
 from aeris.setup_lifecycle import SetupProgress
 from aeris.catalog_index import CatalogIndex
 from aeris.polish import compact_workspace
@@ -89,6 +91,12 @@ class Conversation(CompanionWindow):
         self.hub=hub; self.history=[]; self.results=queue.Queue(); self.job=0
         self.busy=False; self.process=None; self.timer=None; self.closed=False
         self.ai_runtime=ManagedRuntime(hub.settings.path); self.setup_cancel=None; self.setup_progress=queue.Queue(); self.test_started=None; self.progress_running=False
+        self.model_routes = {}
+        self.model_hub = None
+        self.external_window = None
+        self.keep_model_warm = True
+        self.coding_mode = False
+        self.measure_cancel = None
         self.chat_allowed=False; self.kind=None; self.candidate=None
         self.stream_pending=None; self.stream_cancel=None; self.stream_chunks=queue.Queue(); self.stream_partial=''; self.stream_started=None; self.stream_first=None
         self.voice=VoiceSession(); self.voice_timer=None
@@ -113,7 +121,7 @@ class Conversation(CompanionWindow):
         self.ai_settings=ttk.Frame(w,padding=12,style='Experience.Card.TFrame')
         setup=self.ai_settings
         ttk.Label(setup,text='Configure seu assistente',style='Experience.Card.TLabel',font=('Segoe UI',13,'bold')).pack(anchor='w')
-        ttk.Label(setup,text='Escolha um modelo Ollama local. Conversas ficam no computador; downloads exigem sua autorização.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,6))
+        ttk.Label(setup,text='A conversa principal usa o Ollama local. O chat externo fica em uma janela separada e exige confirmação para cada envio.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,6))
         modelrow=ttk.Frame(setup,style='Experience.Card.TFrame'); modelrow.pack(fill='x')
         self.ai_header=ai_header
         self.mode_status=tk.StringVar(w,'Pronto · microfone e tela desligados')
@@ -135,6 +143,10 @@ class Conversation(CompanionWindow):
         audio=('Áudio interno: dependências encontradas; modelo e dispositivo ainda não testados.' if info.loopback_candidate else 'Áudio interno: opcional, exige execução por código-fonte no Windows e dependências próprias.')
         ttk.Label(setup,text=voice+' '+audio,wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=4)
         self.setup_button=ttk.Button(setup,text='Preparar IA automaticamente',command=self.configure_ai,style='Experience.Primary.TButton'); self.setup_button.pack(anchor='w')
+        ai_actions = ttk.Frame(setup, style='Experience.Card.TFrame')
+        ai_actions.pack(fill='x', pady=(5, 0))
+        ttk.Button(ai_actions, text='Catálogo e desempenho', command=self.open_model_hub).pack(side='left')
+        ttk.Button(ai_actions, text='Chat externo opcional', command=self.open_external_chat).pack(side='left', padx=6)
         self.setup_bar=ttk.Progressbar(setup,mode='indeterminate',style='Experience.Horizontal.TProgressbar'); self.setup_phase=tk.StringVar(w,''); self.setup_detail=ttk.Label(setup,textvariable=self.setup_phase,wraplength=580,style='Experience.Card.TLabel')
         self.setup_result=''
         trace_window(w,self.model,self.model_changed)
@@ -346,7 +358,84 @@ class Conversation(CompanionWindow):
         self.detach_question()
         self.close_meeting_review()
         self.session.cancel(); self.action_input=None; self.preview.set(''); self.ai_hint=None; self.update_hint(); super().model_changed(*args)
-        self.ai_state.set('IA local · '+self.model.get().strip()[:48] if self.model.get().strip() else 'IA local · escolha um modelo')
+        self.update_ai_destination()
+
+    def active_model(self, activity):
+        return self.model_routes.get(activity, self.model.get().strip())
+
+    def update_ai_destination(self):
+        model = self.active_model('coding' if self.coding_mode else 'chat')
+        label = 'Programação local' if self.coding_mode else 'IA local'
+        self.ai_state.set(f'{label} · {model[:48] or "escolha um modelo"}')
+
+    def open_model_hub(self):
+        from aeris.model_hub_ui import ModelHubWindow
+        if self.model_hub is not None and self.model_hub.window.winfo_exists():
+            self.model_hub.window.lift()
+            return
+        self.model_hub = ModelHubWindow(self)
+
+    def open_external_chat(self):
+        from aeris.external_chat_ui import ExternalChatWindow
+        if self.external_window is not None and self.external_window.window.winfo_exists():
+            self.external_window.window.lift()
+            return
+        self.external_window = ExternalChatWindow(self)
+
+    def set_coding_mode(self, enabled):
+        if not self.idle():
+            return False
+        if self.coding_mode != enabled:
+            self.coding_mode = enabled
+            self.history.clear()
+            self.discard_candidate()
+            self.draw()
+            self.update_ai_destination()
+            self.ready_state.set('Modo de conversa alterado. O histórico anterior foi limpo.')
+        return True
+
+    def set_model_route(self, activity, tag):
+        if not self.idle():
+            return
+        if tag is None:
+            self.model_routes.pop(activity, None)
+        else:
+            spec = MODEL_BY_TAG.get(tag)
+            if spec is None or activity not in spec.activities:
+                return
+            self.model_routes[activity] = tag
+        if activity == 'vision':
+            self.detach_question()
+        if activity == 'meetings':
+            self.close_meeting_review()
+        self.discard_candidate()
+        self.ai_hint = None
+        self.update_hint()
+        self.update_ai_destination()
+        self.ready_state.set('Modelo definido nesta sessão. Se ainda estiver ausente, baixe-o ou detecte os modelos instalados.')
+
+    def install_catalog_model(self, tag):
+        if self.idle() and self.authorize(COMPANION_CHAT, 'Autorizar o teste fictício no modelo local?'):
+            self.begin_ai_setup(tag, download=True)
+
+    def measure_catalog_model(self, tag, *, warmup_only=False):
+        action = 'Aquecer o modelo com uma saudação fictícia' if warmup_only else 'Medir duas respostas a um texto fictício'
+        if not self.idle() or not self.authorize(COMPANION_CHAT, f'{action} no Ollama local? Nenhum dado pessoal será enviado.'):
+            return
+        cancel = threading.Event()
+        if self.start(COMPANION_CHAT, lambda: (tag, measure_model(tag, cancel, warmup_only=warmup_only)), kind='model_benchmark'):
+            self.measure_cancel = cancel
+            self.ready_state.set('Aquecendo o modelo local…' if warmup_only else 'Medindo duas respostas locais consecutivas…')
+
+    def remove_catalog_model(self, tag):
+        if not self.idle() or not self.authorize(COMPANION_CHAT, 'Autorizar a consulta ao Ollama gerenciado pelo Aeris para remover o modelo confirmado?'):
+            return
+        runtime = self.ai_runtime
+        def remove():
+            runtime.remove_model(tag)
+            return tag
+        if self.start(COMPANION_CHAT, remove, kind='model_remove'):
+            self.ready_state.set('Removendo modelo do armazenamento exclusivo…')
     def detect_models(self):
         if not self.idle(): return
         if not self.authorize(COMPANION_CHAT,'Consultar os nomes dos modelos instalados no Ollama local? Nenhuma mensagem ou arquivo será enviado.'): return
@@ -405,13 +494,13 @@ class Conversation(CompanionWindow):
         if self.visual_invalid:
             self.status.set('A captura mudou. Escolha Usar texto sem imagem ou limpe o rascunho.'); return
         if self.screen_question is not None:
-            if self.screen_question.matches(self.screen,self.model.get().strip()): self.analyze(); return
+            if self.screen_question.matches(self.screen,self.active_model('vision')): self.analyze(); return
             self.detach_question(); self.status.set('Captura ou modelo alterado. Revise o rascunho antes de enviar.'); return
         # Recognized local commands use the same reviewed action path, without a model.
         try: parse_command(self.input.get('1.0','end-1c'))
         except ValueError: pass
         else: self.prepare_action(); return
-        if not self.model.get().strip():
+        if not self.active_model('coding' if self.coding_mode else 'chat'):
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
         if self.ensure_tool('Copilot') and self.authorize(COMPANION_CHAT,'Enviar a mensagem e o histórico ao Ollama local? Nenhum outro arquivo será enviado.'):
@@ -419,10 +508,13 @@ class Conversation(CompanionWindow):
     def send_stream(self):
         from aeris import companion_ui
         try:
-            text=validate_message(self.input.get('1.0','end-1c')); model=self.model.get().strip(); history=tuple(self.history)
+            text=validate_message(self.input.get('1.0','end-1c'))
+            model = self.active_model('coding' if self.coding_mode else 'chat')
+            history = tuple(self.history)
+            keep_warm = self.keep_model_warm
             self.discard_candidate()
             cancel=threading.Event(); chunks=queue.Queue()
-            def run(): return companion_ui.chat(model,history,text,on_chunk=chunks.put,cancel=cancel)
+            def run(): return companion_ui.chat(model,history,text,on_chunk=chunks.put,cancel=cancel,keep_warm=keep_warm)
             if not self.start(COMPANION_CHAT,run,kind='stream_chat'): return
         except (ValueError,PermissionError) as exc: self.status.set(str(exc)); return
         self.stream_pending=text; self.stream_cancel=cancel; self.stream_chunks=chunks; self.stream_partial=''
@@ -697,6 +789,9 @@ class Conversation(CompanionWindow):
             self.transcript.pack_forget(); self.chat_scroll.pack_forget()
             if not self.welcome.winfo_manager(): self.welcome.pack(fill='both',expand=True)
     def clear_workspace(self):
+        if self.external_window is not None:
+            self.external_window.close()
+            self.external_window = None
         self.stop()
         self.discard_screen()
         self.session.cancel(); self.action_input=None; self.preview.set('')
@@ -738,12 +833,12 @@ class Conversation(CompanionWindow):
         except ValueError as exc: self.status.set(str(exc)); return
         if task_hint(original):
             self.update_hint(); self.status.set('Confira a sugestão local. Nenhuma ferramenta foi aberta.'); return
-        if not self.model.get().strip():
+        if not self.active_model('tasks'):
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
-        model=self.model.get().strip()
+        model=self.active_model('tasks')
         if not self.authorize(COMPANION_CHAT,'Enviar somente este pedido ao modelo local para recomendar uma ferramenta? Não inclui histórico, tela ou arquivos.'): return
-        if original!=self.input.get('1.0','end-1c') or model!=self.model.get().strip(): return
+        if original!=self.input.get('1.0','end-1c') or model!=self.active_model('tasks'): return
         self.ai_hint=None; self.update_hint()
         if self.start(COMPANION_CHAT,lambda:(original,model,recommend_tool(model,text)),kind='route'):
             self.status.set('Procurando uma ferramenta adequada. Nenhuma ação será executada.')
@@ -767,6 +862,8 @@ class Conversation(CompanionWindow):
                 self.hub.show_selected()
                 break
     def permissions_changed(self):
+        if self.external_window is not None:
+            self.external_window.permissions_changed()
         self.session.cancel(); self.action_input=None; self.preview.set('')
         if self.voice.active and not self.voice_allowed(): self.stop_voice('Conversa por voz encerrada: permissão revogada.')
         if self.vision.active and ((self.vision_phase in ('listen','review','analysis') and not self.hub.permissions.allowed(COMPANION_MIC)) or (self.vision_phase in ('analysis','answer','speak') and not self.hub.permissions.allowed(COMPANION_CHAT)) or (self.vision_phase=='speak' and not self.hub.permissions.allowed(COMPANION_SPEAK))):
@@ -783,11 +880,11 @@ class Conversation(CompanionWindow):
         super().permissions_changed()
     def suggest(self):
         if not self.idle() or self.screen_question is not None or self.visual_invalid: return
-        if not self.model.get().strip():
+        if not self.active_model('tasks'):
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
         if self.ensure_tool('Copilot') and self.authorize(COMPANION_CHAT,'Enviar apenas seu pedido ao modelo local?') and self.authorize(COPILOT_RUN,'Permitir preparar ações locais para sua confirmação?'):
-            super().suggest()
+            super().suggest(self.active_model('tasks'))
     def accept_candidate(self):
         if not self.idle() or self.screen_question is not None or self.visual_invalid: return
         super().accept_candidate()
@@ -899,11 +996,11 @@ class Conversation(CompanionWindow):
 
     def panel_ask(self):
         if not self.panel_visible() or self.busy or self.vision_phase not in ('idle','answer') or not self.screen: return
-        model=self.model.get().strip(); raw=self.screen
+        model=self.active_model('vision'); raw=self.screen
         if not model:
             self.vision_message='Escolha um modelo de visão na configuração da IA antes de iniciar.'; self.refresh(); return
         if not self.authorize(COMPANION_MIC,'Ditar uma pergunta sobre a captura exibida no painel? A captura será congelada; nenhuma imagem será enviada nesta etapa.'): return
-        if not self.panel_visible() or self.busy or self.screen is not raw or model!=self.model.get().strip() or not self.hub.permissions.allowed(COMPANION_MIC): return
+        if not self.panel_visible() or self.busy or self.screen is not raw or model!=self.active_model('vision') or not self.hub.permissions.allowed(COMPANION_MIC): return
         self.vision_pending=VisualQuestion(raw,model); self.vision_phase='listen'; self.vision_message=''; self.vision_answer=''
         self.start_voice_capture('panel_listen')
         if not self.busy:
@@ -919,7 +1016,7 @@ class Conversation(CompanionWindow):
         question=self.vision_message
         if not self.authorize(COMPANION_CHAT,'Enviar somente a imagem e a pergunta revisadas neste painel ao modelo de visão local?'): return
         if (not self.panel_visible() or self.busy or self.vision_phase!='review' or self.vision_pending is not pending
-                or self.vision_message!=question or not pending.matches(self.screen,self.model.get().strip())
+                or self.vision_message!=question or not pending.matches(self.screen,self.active_model('vision'))
                 or not self.hub.permissions.allowed(COMPANION_CHAT) or not self.hub.permissions.allowed(COMPANION_MIC)): return
         self.vision_phase='analysis'
         if self.start(COMPANION_SCREEN,lambda:(question,describe_screen(pending.model,question,pending.image)),kind='panel_analysis'):
@@ -953,7 +1050,7 @@ class Conversation(CompanionWindow):
         if not valid: return
         if kind=='panel_listen':
             pending=self.vision_pending
-            if ok and isinstance(result,tuple) and result[0]=='ok' and pending and pending.matches(self.screen,self.model.get().strip()) and self.hub.permissions.allowed(COMPANION_MIC):
+            if ok and isinstance(result,tuple) and result[0]=='ok' and pending and pending.matches(self.screen,self.active_model('vision')) and self.hub.permissions.allowed(COMPANION_MIC):
                 self.vision_message=validate_message(result[1]); self.vision_phase='review'
             else:
                 self.vision_pending=None; self.vision_phase='idle'
@@ -1050,13 +1147,13 @@ class Conversation(CompanionWindow):
         if not self.hub.permissions.allowed(COMPANION_SCREEN): return
         if self.input.get('1.0','end-1c').strip():
             self.status.set('Envie ou limpe o rascunho antes de ditar uma pergunta.'); return
-        model=self.model.get().strip()
+        model=self.active_model('vision')
         if not model:
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
         raw=self.screen
         if not self.authorize(COMPANION_MIC,'Usar o microfone para ditar uma pergunta sobre a captura revisada? Nenhuma imagem será enviada neste passo.'): return
-        if not self.idle() or self.screen is not raw or model!=self.model.get().strip() or self.input.get('1.0','end-1c').strip() or not self.hub.permissions.allowed(COMPANION_SCREEN) or not self.hub.permissions.allowed(COMPANION_MIC): return
+        if not self.idle() or self.screen is not raw or model!=self.active_model('vision') or self.input.get('1.0','end-1c').strip() or not self.hub.permissions.allowed(COMPANION_SCREEN) or not self.hub.permissions.allowed(COMPANION_MIC): return
         self.detach_question(completed=True)
         pending=VisualQuestion(raw,model)
         try:
@@ -1079,21 +1176,21 @@ class Conversation(CompanionWindow):
         self.status.set('MICROFONE ATIVO · dite sua pergunta sobre a captura.')
     def analyze(self):
         if self.closed or self.busy or self.meeting_active or self.voice.active or self.capture_timer is not None or not self.screen or not self.hub.permissions.allowed(COMPANION_SCREEN): return
-        if self.visual_invalid or (self.screen_question is not None and not self.screen_question.matches(self.screen,self.model.get().strip())):
+        if self.visual_invalid or (self.screen_question is not None and not self.screen_question.matches(self.screen,self.active_model('vision'))):
             self.detach_question(); self.status.set('Captura ou modelo alterado. Revise o rascunho.'); self.refresh(); return
         if self.vision.active:
             if self.vision_phase not in ('idle','answer'): return
             self.stop_vision('Acompanhamento encerrado para análise manual da captura.')
-        if not self.model.get().strip():
+        if not self.active_model('vision'):
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
         if not self.authorize(COMPANION_CHAT,'Permitir comunicação com o modelo local?'): return
-        raw=self.screen; model=self.model.get().strip(); question=self.input.get('1.0','end-1c').strip() or 'Explique o que aparece nesta imagem e como posso continuar.'
+        raw=self.screen; model=self.active_model('vision'); question=self.input.get('1.0','end-1c').strip() or 'Explique o que aparece nesta imagem e como posso continuar.'
         try: validate_message(question)
         except ValueError as e: self.status.set(str(e)); return
         revision=self.hub.permissions.revision
         if not ask_confirmation(self.hub.root,self.hub.settings.appearance.theme,'Enviar captura?', 'Enviar apenas esta imagem revisada e a pergunta ao modelo de visão local? Não inclui histórico ou outros arquivos.'): return
-        if self.screen is not raw or revision!=self.hub.permissions.revision or model!=self.model.get().strip() or question!=(self.input.get('1.0','end-1c').strip() or 'Explique o que aparece nesta imagem e como posso continuar.') or not self.hub.permissions.allowed(COMPANION_CHAT): return
+        if self.screen is not raw or revision!=self.hub.permissions.revision or model!=self.active_model('vision') or question!=(self.input.get('1.0','end-1c').strip() or 'Explique o que aparece nesta imagem e como posso continuar.') or not self.hub.permissions.allowed(COMPANION_CHAT): return
         if not self.idle() or not self.hub.permissions.allowed(COMPANION_SCREEN): return
         if self.start(COMPANION_SCREEN,lambda:(question,describe_screen(model,question,raw)),kind='vision'):
             self.detach_question(completed=True); self.input.delete('1.0','end')
@@ -1226,7 +1323,7 @@ class Conversation(CompanionWindow):
             self.status.set('Somente o trecho selecionado será enviado; notas manuais não incluídas.')
         if not text or len(text)>4000:
             self.status.set('Selecione um trecho de até 4.000 caracteres para gerar a ata.'); return
-        model=self.model.get().strip()
+        model=self.active_model('meetings')
         if not model:
             if not self.ai_open: self.toggle_ai_settings()
             self.configure_ai(); return
@@ -1234,7 +1331,7 @@ class Conversation(CompanionWindow):
         if not self.authorize(COMPANION_CHAT,'Gerar uma ata com o modelo local? '+scope+' Não inclui histórico.'): return
         revision=self.hub.permissions.revision
         if not ask_confirmation(self.hub.root,self.hub.settings.appearance.theme,'Gerar ata?', scope+' Enviar ao modelo local '+str(len(text))+' caracteres? A ata poderá conter erros e será revisada antes de salvar.'): return
-        if self.closed or self.busy or revision!=self.hub.permissions.revision or source!=self.meeting_content() or model!=self.model.get().strip(): return
+        if self.closed or self.busy or revision!=self.hub.permissions.revision or source!=self.meeting_content() or model!=self.active_model('meetings'): return
         self.close_meeting_review()
         if self.start(COMPANION_CHAT,lambda:(source,model,prepare_minutes(model,text)),kind='minutes'):
             self.status.set('Preparando ata e sugestões de tarefas. Nada foi salvo.')
@@ -1293,6 +1390,7 @@ class Conversation(CompanionWindow):
             if self.hub.permissions.allowed(COMPANION_CHAT): self.restore_stream_draft()
             self.stream_pending=None; self.stream_partial=''; self.draw()
         if self.setup_cancel is not None: self.setup_cancel.set()
+        if self.measure_cancel is not None: self.measure_cancel.set()
         self.detach_question()
         if self.vision.active: self.stop_vision()
         if self.voice.active: self.stop_voice()
@@ -1327,7 +1425,7 @@ class Conversation(CompanionWindow):
             else: self.ready_state.set('Configuração cancelada.'); self.setup_phase.set('Cancelado. Arquivos já instalados ou baixados podem permanecer; tente novamente.')
             self.refresh(); return
         if self.kind in ('voice_listen','voice_dictation','panel_listen','meeting_mic'): self.drain_voice_feedback()
-        if self.kind not in ('screen','vision','meeting','models','route','voice_listen','voice_dictation','voice_chat','voice_speak','monitor_screen','minutes','visual_question','ready_test','panel_listen','panel_analysis','panel_speak','meeting_mic'): return super().poll()
+        if self.kind not in ('screen','vision','meeting','models','route','voice_listen','voice_dictation','voice_chat','voice_speak','monitor_screen','minutes','visual_question','ready_test','panel_listen','panel_analysis','panel_speak','meeting_mic','model_benchmark','model_remove'): return super().poll()
         self.timer=None
         if self.closed: return
         try: job,ok,result=self.results.get_nowait()
@@ -1350,12 +1448,36 @@ class Conversation(CompanionWindow):
         elif valid and kind=='route':
             if ok:
                 original,model,name=result
-                if original==self.input.get('1.0','end-1c') and model==self.model.get().strip():
+                if original==self.input.get('1.0','end-1c') and model==self.active_model('tasks'):
                     self.ai_hint=(original,name) if name else None
                     self.update_hint()
                     self.status.set('Confira a ferramenta sugerida.' if name else 'Nenhuma ferramenta adequada encontrada. Você pode conversar normalmente.')
                 else: self.status.set('Pedido ou modelo alterado. Sugestão descartada.')
             else: self.status.set('Não foi possível obter uma sugestão válida do modelo local.')
+        elif kind=='model_benchmark':
+            self.measure_cancel = None
+            if valid and ok:
+                tag, samples = result
+                measurements = []
+                for index, sample in enumerate(samples, 1):
+                    speed = f'{sample.tokens_per_second:.1f} tokens/s' if sample.tokens_per_second is not None else 'taxa indisponível'
+                    load = f' · carga {sample.load_seconds:.1f} s' if sample.load_seconds is not None else ''
+                    measurements.append(f'{index}. Primeiro texto {sample.first_text_seconds:.1f} s · total {sample.elapsed_seconds:.1f} s · {speed}{load}')
+                self.ready_state.set(tag + '\n' + '\n'.join(measurements))
+                self.status.set('Teste de inferência local concluído.')
+            else:
+                self.ready_state.set('Medição não concluída. Confira o modelo instalado e a autorização.')
+        elif kind=='model_remove':
+            if valid and ok:
+                self.model_routes = {activity: model for activity, model in self.model_routes.items() if model != result}
+                values = tuple(model for model in self.model_entry.cget('values') if model != result)
+                self.model_entry.configure(values=values)
+                if self.model.get().strip() == result:
+                    self.model.set('')
+                self.update_ai_destination()
+                self.ready_state.set(f'{result} removido do armazenamento gerenciado pelo Aeris.')
+            else:
+                self.ready_state.set('Remoção não confirmada. Verifique se o Aeris é proprietário do armazenamento e se o modelo está instalado.')
         elif kind=='ready_test':
             elapsed=f' ({monotonic()-self.test_started:.1f} s)' if self.test_started is not None else ''
             self.test_started=None
@@ -1398,7 +1520,7 @@ class Conversation(CompanionWindow):
             if ok:
                 pending,text=result
                 try:
-                    draft=pending.draft(text,self.screen,self.model.get().strip(),mic_allowed=self.hub.permissions.allowed(COMPANION_MIC),screen_allowed=self.hub.permissions.allowed(COMPANION_SCREEN),empty_editor=not self.input.get('1.0','end-1c').strip())
+                    draft=pending.draft(text,self.screen,self.active_model('vision'),mic_allowed=self.hub.permissions.allowed(COMPANION_MIC),screen_allowed=self.hub.permissions.allowed(COMPANION_SCREEN),empty_editor=not self.input.get('1.0','end-1c').strip())
                 except ValueError as exc: self.status.set(str(exc))
                 else:
                     self.screen_question=pending; self.visual_invalid=False; self.input.insert('1.0',draft)
@@ -1414,7 +1536,7 @@ class Conversation(CompanionWindow):
         elif valid and kind=='minutes':
             if ok:
                 source,model,draft=result
-                if source==self.meeting_content() and model==self.model.get().strip(): self.review_minutes(source,draft)
+                if source==self.meeting_content() and model==self.active_model('meetings'): self.review_minutes(source,draft)
                 else: self.status.set('Transcrição ou modelo alterado; ata descartada.')
             else: self.status.set('Não foi possível gerar uma ata válida. Tente novamente ou revise manualmente.')
         elif valid and kind in ('meeting','meeting_mic') and self.meeting_active:
@@ -1450,6 +1572,10 @@ class Conversation(CompanionWindow):
                 except tk.TclError: pass
                 self.progress_running=False
             if self.setup_cancel is not None: self.setup_cancel.set()
+            if self.measure_cancel is not None: self.measure_cancel.set()
+            if self.external_window is not None:
+                self.external_window.close()
+                self.external_window = None
             try: self.setup_bar.stop()
             except tk.TclError: pass
             self.ai_runtime.close(); reset_endpoint()

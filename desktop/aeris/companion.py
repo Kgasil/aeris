@@ -3,7 +3,9 @@ import http.client
 import json
 import re
 import os
+import socket
 import subprocess
+import threading
 import time
 from pathlib import Path
 from aeris.safe_input import strict_json
@@ -12,6 +14,9 @@ from aeris.ai_setup import local_port
 MAX_MESSAGE=4000
 MAX_HISTORY=12
 MAX_RESPONSE=256*1024
+MAX_HISTORY_BYTES = 8_000
+MAX_STREAM_EVENTS = 4_096
+STREAM_WAIT_SECONDS = 180
 SYSTEM='Você é Aeris, um assistente de IA profissional e amigável. Responda em português quando apropriado. Não simule vínculo romântico ou dependência. Não afirme ter executado ações, acessado arquivos ou ter memória fora desta conversa. Não possui ferramentas. Para ações, oriente o usuário a revisar o comando no Copilot.'
 
 def validate_message(text):
@@ -19,7 +24,20 @@ def validate_message(text):
         raise ValueError('Digite de 1 a 4.000 caracteres válidos.')
     return text.strip()
 
-def chat(model, history, text, *, connection_factory=http.client.HTTPConnection, system=SYSTEM, on_chunk=None, cancel=None):
+def watch_stream_connection(connection, request_socket, cancel, finished, deadline):
+    """Wake a blocked streaming HTTP read on cancellation or overall timeout."""
+    while not finished.wait(0.05):
+        if not (cancel is not None and cancel.is_set()) and time.monotonic() < deadline:
+            continue
+        active_socket = request_socket[0] or connection.sock
+        if active_socket is not None:
+            try:
+                active_socket.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+def chat(model, history, text, *, connection_factory=http.client.HTTPConnection, system=SYSTEM,
+         on_chunk=None, cancel=None, keep_warm=True, on_metrics=None):
     if not isinstance(model,str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}',model) or 'cloud' in model.lower():
         raise ValueError('Informe o nome de um modelo instalado localmente, sem cloud.')
     if len(history)>MAX_HISTORY or len(history)%2: raise ValueError('Histórico inválido.')
@@ -27,17 +45,31 @@ def chat(model, history, text, *, connection_factory=http.client.HTTPConnection,
     for i,(role,content) in enumerate(history):
         if role!=('user' if i%2==0 else 'assistant'): raise ValueError('Histórico inválido.')
         messages.append({'role':role,'content':validate_message(content)})
-    messages.append({'role':'user','content':validate_message(text)})
+    current = validate_message(text)
+    budget = MAX_HISTORY_BYTES - len(current.encode('utf-8')) - len(system.encode('utf-8'))
+    history_size = sum(len(message['content'].encode('utf-8')) for message in messages[1:])
+    while len(messages) > 1 and history_size > budget:
+        history_size -= sum(len(message['content'].encode('utf-8')) for message in messages[1:3])
+        del messages[1:3]
+    messages.append({'role':'user','content':current})
     streaming=on_chunk is not None
     if cancel is not None and cancel.is_set(): raise InterruptedError('Solicitação interrompida.')
-    body=json.dumps(dict(model=model,messages=messages,stream=streaming,keep_alive='2m' if streaming else 0,options={'num_predict':512,'num_ctx':4096}),ensure_ascii=True).encode()
+    body=json.dumps(dict(model=model,messages=messages,stream=streaming,keep_alive='2m' if streaming and keep_warm else 0,options={'num_predict':512,'num_ctx':4096}),ensure_ascii=True).encode()
     # Fixed loopback endpoint, no proxies, redirects, custom host or tool calls.
-    conn=connection_factory('127.0.0.1',local_port(),timeout=45)
+    conn=connection_factory('127.0.0.1',local_port(),timeout=STREAM_WAIT_SECONDS if streaming else 45)
+    finished = threading.Event()
+    deadline = time.monotonic() + STREAM_WAIT_SECONDS
+    request_socket = [None]
     try:
+        if streaming:
+            threading.Thread(target=watch_stream_connection,
+                             args=(conn, request_socket, cancel, finished, deadline), daemon=True).start()
         conn.request('POST','/api/chat',body,{'Content-Type':'application/json'})
+        if streaming:
+            request_socket[0] = conn.sock
         response=conn.getresponse()
         if response.status!=200: raise OSError('Servidor local não respondeu com sucesso. Confira o modelo instalado.')
-        if streaming: return read_stream(response,on_chunk,cancel)
+        if streaming: return read_stream(response,on_chunk,cancel,on_metrics=on_metrics,deadline=deadline)
         raw=response.read(MAX_RESPONSE+1)
         if len(raw)>MAX_RESPONSE: raise ValueError('Resposta acima do limite.')
         obj=strict_json(raw, MAX_RESPONSE)
@@ -45,12 +77,22 @@ def chat(model, history, text, *, connection_factory=http.client.HTTPConnection,
         msg=obj.get('message')
         if not isinstance(msg,dict) or msg.get('role')!='assistant' or msg.get('tool_calls'): raise ValueError('Resposta inválida ou operação não autorizada.')
         return validate_message(msg.get('content'))
-    finally: conn.close()
+    except (OSError, ValueError, http.client.HTTPException):
+        if streaming and cancel is not None and cancel.is_set():
+            raise InterruptedError('Solicitação interrompida.') from None
+        if streaming and time.monotonic() >= deadline:
+            raise TimeoutError('Tempo limite da resposta atingido.') from None
+        raise
+    finally:
+        finished.set()
+        conn.close()
 
-def read_stream(response,on_chunk,cancel=None):
+def read_stream(response,on_chunk,cancel=None,*,on_metrics=None,deadline=None):
     """Bounded Ollama NDJSON; partial text is display-only until done."""
-    total=0; parts=[]; chars=0; deadline=time.monotonic()+120
-    while True:
+    total=0; parts=[]; chars=0
+    if deadline is None:
+        deadline = time.monotonic() + STREAM_WAIT_SECONDS
+    for _ in range(MAX_STREAM_EVENTS):
         if cancel is not None and cancel.is_set(): raise InterruptedError('Solicitação interrompida.')
         if time.monotonic()>deadline: raise TimeoutError('Tempo limite da resposta atingido.')
         raw=response.readline(MAX_RESPONSE-total+1)
@@ -71,7 +113,14 @@ def read_stream(response,on_chunk,cancel=None):
         if cancel is not None and cancel.is_set(): raise InterruptedError('Solicitação interrompida.')
         if piece:
             parts.append(piece); on_chunk(piece)
-        if obj['done']: return validate_message(''.join(parts))
+        if obj['done']:
+            result = validate_message(''.join(parts))
+            if on_metrics is not None:
+                on_metrics({name: obj[name] for name in
+                            ('load_duration', 'eval_count', 'eval_duration', 'prompt_eval_count')
+                            if type(obj.get(name)) is int and 0 <= obj[name] <= 10**12})
+            return result
+    raise ValueError('Resposta acima do limite de eventos.')
 
 
 COMMAND_SYSTEM = ("Converta somente a solicitação explícita em português em UM comando do Aeris. "

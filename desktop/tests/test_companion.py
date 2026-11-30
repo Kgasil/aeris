@@ -1,5 +1,7 @@
 import json
 import io
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
 import unittest
 from unittest.mock import Mock
@@ -60,6 +62,47 @@ class CompanionTests(unittest.TestCase):
         factory=Mock()
         with self.assertRaises(InterruptedError): chat('local',[],'Oi',connection_factory=factory,on_chunk=lambda _:None,cancel=cancel)
         factory.assert_not_called()
+
+    def test_stream_context_removes_old_pairs_and_can_release_model(self):
+        factory, conn, response = self.setup_conn()
+        response.readline.return_value = (b'{"done":true,"message":{"role":"assistant","content":"OK"},'
+                                          b'"eval_count":3,"eval_duration":100,"load_duration":-1,'
+                                          b'"prompt_eval_count":true}\n')
+        metrics = []
+        result = chat('local', [('user', 'a' * 3950), ('assistant', 'b' * 3950),
+                                ('user', 'recente'), ('assistant', 'resposta')], 'Olá',
+                      connection_factory=factory, on_chunk=lambda _: None,
+                      keep_warm=False, on_metrics=metrics.append)
+        payload = json.loads(conn.request.call_args.args[2])
+        self.assertEqual(result, 'OK')
+        self.assertEqual(payload['keep_alive'], 0)
+        self.assertEqual([message['content'] for message in payload['messages'][1:]],
+                         ['recente', 'resposta', 'Olá'])
+        self.assertEqual(metrics, [{'eval_count': 3, 'eval_duration': 100}])
+
+    def test_cancel_wakes_stream_waiting_for_headers(self):
+        cancel = threading.Event()
+        release = threading.Event()
+
+        class DelayedResponse(BaseHTTPRequestHandler):
+            def do_POST(self):
+                self.rfile.read(int(self.headers['Content-Length']))
+                cancel.set()
+                release.wait(5)
+
+        with ThreadingHTTPServer(('127.0.0.1', 0), DelayedResponse) as server:
+            runner = threading.Thread(target=server.serve_forever, daemon=True)
+            runner.start()
+            def connect(host, _, **options):
+                return HTTPConnection(host, server.server_port, **options)
+            try:
+                with self.assertRaises(InterruptedError):
+                    chat('local', (), 'Oi', connection_factory=connect,
+                         on_chunk=lambda _: None, cancel=cancel)
+            finally:
+                release.set()
+                server.shutdown()
+                runner.join(timeout=2)
 
     def test_stream_rejects_nul_before_display_and_keeps_literal_escape(self):
         for piece, valid in [('a\0b', False), (r'a\0b', True)]:

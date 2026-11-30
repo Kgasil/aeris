@@ -65,9 +65,14 @@ class Hub:
         self.refresh()
         self.apply_appearance()
         root.protocol('WM_DELETE_WINDOW', self.close)
+        root.bind('<Destroy>', self.cancel_root_reminders, add='+')
         if self.settings.warning:
             root.after_idle(lambda: messagebox.showwarning('Aeris', self.settings.warning, parent=root))
         root.bind('<Control-f>', lambda _: self.search.focus_set())
+
+    def cancel_root_reminders(self, event):
+        if event.widget is self.root:
+            self.cancel_reminder_job()
 
     def label(self, parent, text='', size=11, bg='air', fg='deep', **kwargs):
         return tk.Label(parent, text=text, font=('Segoe UI', size), bg=COLORS[bg],

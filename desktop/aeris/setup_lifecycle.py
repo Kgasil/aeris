@@ -185,6 +185,24 @@ def safe_private_path(path):
             raise ValueError("Pasta redirecionada; operação bloqueada.")
     return path
 
+def validate_private_model_tree(models):
+    """Fail closed on redirected, unreadable or nonregular entries before deletion."""
+    models = safe_private_path(models)
+    if not models.is_dir():
+        raise ValueError("Armazenamento inválido.")
+
+    def reject_unreadable(error):
+        raise error
+
+    for base, dirs, files in os.walk(models, followlinks=False, onerror=reject_unreadable):
+        for name in dirs + files:
+            info = (Path(base) / name).lstat()
+            if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
+                raise ValueError("Redirecionamento encontrado; remoção bloqueada.")
+            if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
+                raise ValueError("Entrada não regular; remoção bloqueada.")
+    return models
+
 def remove_private_models(settings_path, inventory, *, confirmed=False):
     """Only the dedicated store, not the parent, OS packages or personal files."""
     if not confirmed: raise PermissionError("Confirme a remoção dos modelos.")
@@ -194,16 +212,6 @@ def remove_private_models(settings_path, inventory, *, confirmed=False):
     models=safe_private_path(root/"models")
     choice=safe_private_path(root/"choice.json")
     if models.exists():
-        if not models.is_dir(): raise ValueError("Armazenamento inválido.")
-        # Check every entry without following directory links.
-        for base,dirs,files in os.walk(models,followlinks=False):
-            for name in dirs+files:
-                p=Path(base)/name
-                info=p.lstat()
-                if stat.S_ISLNK(info.st_mode) or getattr(info,"st_file_attributes",0)&0x400:
-                    raise ValueError("Redirecionamento encontrado; remoção bloqueada.")
-                if not (stat.S_ISREG(info.st_mode) or stat.S_ISDIR(info.st_mode)):
-                    raise ValueError("Entrada não regular; remoção bloqueada.")
-        shutil.rmtree(models)
+        shutil.rmtree(validate_private_model_tree(models))
     if choice.is_file(): choice.unlink()
     inventory.record("private-models","removed")

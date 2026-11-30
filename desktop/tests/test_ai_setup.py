@@ -63,3 +63,49 @@ class SetupTests(unittest.TestCase):
                 with self.assertRaises(OSError): r.prepare('qwen2.5:1.5b',cancel,lambda _:None,download=True)
                 run.assert_not_called()
             self.assertIsNone(r.process)
+
+    def test_remove_requires_owned_active_runtime_and_preserves_other_files(self):
+        tag = 'qwen2.5:1.5b'
+        factory = Mock()
+        factory.return_value.getresponse.return_value.status = 200
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = ManagedRuntime(Path(directory) / 'settings.json')
+            runtime.models.mkdir(parents=True)
+            marker = runtime.root / 'keep.txt'
+            marker.write_text('synthetic')
+            save_choice(runtime.choice, tag)
+            with self.assertRaises(ValueError):
+                runtime.remove_model(tag, connection_factory=factory)
+            runtime.inventory.record('private-models', 'exclusive')
+            runtime.process = Mock()
+            runtime.process.poll.return_value = None
+            with self.assertRaises(OSError):
+                runtime.remove_model(tag, connection_factory=factory)
+            factory.assert_not_called()
+            select_managed()
+            runtime.remove_model(tag, connection_factory=factory)
+            factory.assert_called_once_with('127.0.0.1', 11435, timeout=10)
+            method, path, body, _ = factory.return_value.request.call_args.args
+            self.assertEqual((method, path, json.loads(body)), ('DELETE', '/api/delete', {'model': tag}))
+            factory.return_value.close.assert_called_once()
+            self.assertFalse(runtime.choice.exists())
+            self.assertEqual(marker.read_text(), 'synthetic')
+
+    def test_remove_blocks_nested_redirect_before_request(self):
+        with tempfile.TemporaryDirectory() as directory:
+            runtime = ManagedRuntime(Path(directory) / 'settings.json')
+            runtime.models.mkdir(parents=True)
+            runtime.inventory.record('private-models', 'exclusive')
+            runtime.process = Mock()
+            runtime.process.poll.return_value = None
+            select_managed()
+            target = Path(directory) / 'shared'
+            target.mkdir()
+            try:
+                (runtime.models / 'blobs').symlink_to(target, target_is_directory=True)
+            except OSError:
+                self.skipTest('Permissão para links simbólicos indisponível.')
+            factory = Mock()
+            with self.assertRaises(ValueError):
+                runtime.remove_model('qwen2.5:1.5b', connection_factory=factory)
+            factory.assert_not_called()

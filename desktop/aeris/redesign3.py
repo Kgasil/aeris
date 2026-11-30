@@ -47,7 +47,7 @@ def native_palette(name):
                 primary_hover=t["accent"], primary_text=t["accentink"],
                 sidebar=t["sidebar"], sidebar_text=t["text"],
                 sidebar_muted=t["accent"], sidebar_hover=t["panel"],
-                nav_selected=t["soft"], nav_text=t["accent"],
+                nav_selected=t["soft"], nav_text=t["text"],
                 success=t["accent"], info="#9ec9f4" if name=="Escuro" else "#245d8c",
                 warning="#f2c56e" if name=="Escuro" else "#805500", danger=t["danger"])
 
