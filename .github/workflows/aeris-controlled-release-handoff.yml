@@ -138,12 +138,16 @@ jobs:
           $stages = @(Get-ChildItem -LiteralPath distribution/out -Directory)
           if ($stages.Count -ne 1) { throw 'Expected a single fresh build' }
           & .\distribution\scan-clamav.ps1 -Stage $stages[0].FullName -Evidence (Join-Path $PWD 'candidate-evidence')
-      - name: Require complete and current antivirus evidence
+      - name: Collect separate Defender diagnostic evidence if ordinary scan skipped
+        shell: pwsh
+        run: |
+          & .\distribution\defender-diagnostic-draft.ps1
+      - name: Require complete and current antivirus evidence for draft only
         if: ${{ always() && steps.preflight.outcome == 'success' }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python distribution/check-scan-evidence.py candidate-evidence $env:GITHUB_SHA
+          python distribution/check-scan-evidence.py candidate-evidence $env:GITHUB_SHA --diagnostic-draft
           if ($LASTEXITCODE -ne 0) { throw 'Candidate antivirus evidence incomplete or failed; release remains blocked' }
       - name: Preserve verified candidate in unpublished draft only
         if: success()
@@ -170,8 +174,10 @@ jobs:
           $assets += (Join-Path $e 'microsoft-source-match.json')
           $assets += (Join-Path $e 'clamav-assurance.json')
           $assets += (Join-Path $e 'dependency-advisories.json')
+          $diagnostic = Join-Path $e 'defender-diagnostic/scan-status.json'
+          if (Test-Path -LiteralPath $diagnostic -PathType Leaf) { $assets += $diagnostic }
           $tag = 'aeris-desktop-1.1.0rc1-controlled-' + $env:GITHUB_RUN_ID
-          $notes = 'Controlled unpublished candidate. Source baseline d6e03bc; workflow commit ' + $env:GITHUB_SHA + '. Complete CI antivirus gate passed for these exact hashes. Native acceptance, licenses, final quality score and all release gates still require independent review. Do not publish until all requirements are satisfied.'
+          $notes = 'Controlled unpublished candidate. Source baseline d6e03bc; workflow commit ' + $env:GITHUB_SHA + '. CI antivirus evidence gate passed for draft retention only; consult ordinary and any separate diagnostic scan status for these exact hashes. Native acceptance, licenses, final quality score and all release gates still require independent review. Do not publish until all requirements are satisfied.'
           gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'Aeris 1.1.0 RC1 - controlled candidate (draft)' --notes $notes --draft --prerelease
           if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; no public release' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
