@@ -35,7 +35,7 @@ TILES = (
     ("meeting", "Preparar reunião", "Acesse transcrição e anotações.", "meeting"),
     ("catalog", "Explorar 50 ferramentas", "Encontre e abra as ferramentas existentes.", "catalog"),
     ("chat", "Escolher minha IA", "Confira os modelos locais já disponíveis.", "ai"),
-    ("settings", "Preparar meu Aeris", "Abra a configuração existente da IA.", "setup"),
+    ("settings", "Preparar meu Aeris", "Configure IA, fala e componentes opcionais.", "setup"),
 )
 
 def native_palette(name):
@@ -196,7 +196,7 @@ class RedesignHub(ExperienceHub):
             ttk.Label(card,text=detail,style="R3.CardMuted.TLabel",wraplength=185,justify="left").pack(anchor="w",fill="x",expand=True)
             ttk.Button(card,text="Explorar  →",command=lambda r=route:self.dispatch(r),style="R3.Quiet.TButton").pack(anchor="w",pady=(8,0))
             self.tile_cards.append(card)
-        ttk.Label(self.home_body,text="Marco 01 · recursos existentes; novas funções serão entregues nos próximos marcos.",style="R3.Muted.TLabel",wraplength=650,justify="center").grid(row=5,column=0,pady=(15,3))
+        ttk.Label(self.home_body,text="Marco 02 · preparação guiada; ferramentas existentes preservadas.",style="R3.Muted.TLabel",wraplength=650,justify="center").grid(row=5,column=0,pady=(15,3))
         self._columns=0
         self.layout_tiles(3)
         self._r3_ready=True
@@ -218,11 +218,20 @@ class RedesignHub(ExperienceHub):
         if route=="appearance": return self.open_appearance()
         if route=="privacy": return self.open_privacy()
         if route=="permissions": return self.open_permissions()
-        if route in ("ai","setup"):
+        if route=="setup": return self.open_lifecycle()
+        if route=="ai":
             self.navigate("chat")
             if not self.conversation.ai_open: self.conversation.toggle_ai_settings()
             return
         self.navigate(route)
+
+    def open_lifecycle(self):
+        from aeris.setup_lifecycle_ui import LifecycleWindow
+        window=getattr(self,"lifecycle_window",None)
+        if window is not None and window.window.winfo_exists():
+            window.window.lift();return window
+        self.lifecycle_window=LifecycleWindow(self)
+        return self.lifecycle_window
 
     def navigate(self,view):
         if not self._r3_ready: return super().navigate(view)
@@ -283,6 +292,9 @@ class RedesignHub(ExperienceHub):
         self.home_input.delete("1.0","end")
         return True
     def close(self):
+        window=getattr(self,"lifecycle_window",None)
+        if window is not None and window.busy:
+            window.request_cancel();window.window.lift();return
         if self.home_input.get("1.0","end-1c").strip() and not messagebox.askyesno("Encerrar Aeris?","O rascunho da tela inicial ainda não foi enviado. Encerrar?",parent=self.root): return
         super().close()
     def apply_appearance(self):
@@ -295,6 +307,7 @@ def main(configure=False):
     root=tk.Tk()
     hub=RedesignHub(root)
     if configure:
-        hub.dispatch("setup")
-    root.after(500,hub.conversation.configure_ai if configure else hub.conversation.restore_ai)
+        root.after(500,hub.open_lifecycle)
+    else:
+        root.after(500,hub.conversation.restore_ai)
     root.mainloop()
