@@ -28,6 +28,75 @@ class ExperienceTests(unittest.TestCase):
     def tearDown(self):
         self.root.destroy(); self.ui=None; self.h=None; self.root=None
         import gc; gc.collect(); self.tmp.cleanup()
+    def test_redesign_composer_and_shortcuts_remain_accessible(self):
+        self.root.geometry('980x660')
+        self.root.update()
+        self.assertIs(self.ui.input.master,self.ui.composer)
+        self.assertIs(self.ui.send_button.master.master,self.ui.composer)
+        self.assertEqual(set(self.ui.quick_actions),{'screen','notes','meeting'})
+        for width,height in ((980,660),(980,600)):
+            self.root.geometry(f'{width}x{height}'); self.root.update()
+            for control in (self.ui.send_button,*self.ui.quick_actions.values()):
+                self.assertTrue(control.winfo_ismapped(),control.cget('text'))
+                self.assertGreaterEqual(control.winfo_height(),control.winfo_reqheight(),control.cget('text'))
+                self.assertGreaterEqual(control.winfo_width(),control.winfo_reqwidth(),control.cget('text'))
+                self.assertLessEqual(control.winfo_rooty()+control.winfo_height(),self.root.winfo_rooty()+self.root.winfo_height())
+        self.ui.input.insert('1.0','Rascunho de teste')
+        self.ui.quick_actions['notes'].invoke(); self.root.update()
+        self.assertEqual(self.h.view,'notes')
+        self.h.navigate('chat'); self.root.update()
+        self.assertEqual(self.ui.input.get('1.0','end-1c'),'Rascunho de teste')
+        self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
+        self.assertFalse(self.h.permissions.allowed(COMPANION_SCREEN))
+
+    def test_meeting_steps_and_review_controls_are_accessible(self):
+        self.root.geometry('980x660'); self.h.navigate('meeting'); self.root.update()
+        self.assertEqual(len(self.ui.meeting_step_labels),3)
+        self.assertEqual(self.ui.meeting_step_labels[0].cget('style'),'Experience.CurrentStep.TLabel')
+        for control in (self.ui.meeting_start,self.ui.meeting_stop,self.ui.minutes_button,self.ui.meeting_save):
+            self.assertTrue(control.winfo_ismapped(),control.cget('text'))
+            self.assertGreaterEqual(control.winfo_height(),control.winfo_reqheight(),control.cget('text'))
+        self.assertTrue(self.ui.meeting_text.winfo_ismapped())
+        self.assertGreaterEqual(self.ui.meeting_text.winfo_height(),60,'Transcript editor must have usable space')
+        self.ui.meeting_editors.select(1); self.root.update()
+        self.assertTrue(self.ui.meeting_notes.winfo_ismapped())
+        self.assertGreaterEqual(self.ui.meeting_notes.winfo_height(),60,'Notes editor must have usable space')
+        self.ui.meeting_phase='review'; self.ui.refresh_meeting_status()
+        self.assertEqual(self.ui.meeting_step_labels[2].cget('style'),'Experience.CurrentStep.TLabel')
+        self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
+
+    def test_theme_switch_persists_and_preserves_draft(self):
+        self.assertEqual(self.h.settings.appearance.theme,'Escuro')
+        self.ui.input.insert('1.0','Rascunho fictício')
+        self.h.toggle_theme(); self.root.update()
+        self.assertEqual(Settings(self.h.settings.path).appearance.theme,'Claro')
+        self.h.toggle_theme(); self.root.update()
+        self.assertEqual(Settings(self.h.settings.path).appearance.theme,'Escuro')
+        self.assertEqual(self.ui.input.get('1.0','end-1c'),'Rascunho fictício')
+        self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
+        self.assertFalse(self.h.permissions.allowed(COMPANION_SCREEN))
+
+    def test_appearance_actions_accessible_with_scrollable_tabs(self):
+        from tkinter import ttk
+        self.h.open_appearance()
+        window=self.h.appearance_window.window
+        window.geometry('450x420')
+        self.root.update()
+        def walk(widget):
+            yield widget
+            for child in widget.winfo_children(): yield from walk(child)
+        controls=list(walk(window))
+        tabs=next(w for w in controls if isinstance(w,ttk.Notebook))
+        save=next(w for w in controls if isinstance(w,ttk.Button) and w.cget('text')=='Salvar')
+        self.assertEqual(len(tabs.tabs()),2)
+        for tab in tabs.tabs():
+            tabs.select(tab); self.root.update()
+            self.assertTrue(save.winfo_ismapped())
+            self.assertLessEqual(save.winfo_rooty()+save.winfo_height(),window.winfo_rooty()+window.winfo_height())
+        self.h.appearance_window.theme.set('Claro')
+        save.invoke(); self.root.update()
+        self.assertEqual(Settings(self.h.settings.path).appearance.theme,'Claro')
+
     def test_permission_refusal_and_revision_change(self):
         self.assertEqual(self.h.settings.appearance.theme,'Escuro')
         with patch('aeris.experience.ask_permission',return_value=False):

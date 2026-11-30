@@ -99,26 +99,26 @@ class Conversation(CompanionWindow):
         self.meeting_timer=None; self.meeting_generation=0; self.meeting_chunks=[]
         self.meeting_source='mic'; self.meeting_model=None; self.meeting_badge=None; self.meeting_review=None
         self.meeting_phase='idle'; self.meeting_silences=0
-        self.window=w=ttk.Frame(parent,padding=(18,12)); w.bind('<Destroy>',self.destroyed,add='+')
-        top=ttk.Frame(w); top.pack(fill='x')
-        ttk.Label(top,text='Seu espaço de trabalho',style='Experience.Title.TLabel').pack(side='left')
+        self.window=w=ttk.Frame(parent,padding=(24,16)); w.bind('<Destroy>',self.destroyed,add='+')
+        top=ttk.Frame(w); top.pack(fill='x',pady=(0,8))
+        ttk.Label(top,text='Assistente',style='Experience.Title.TLabel').pack(side='left')
         ttk.Button(top,text='Nova conversa',command=self.reset_chat).pack(side='right')
-        ttk.Label(w,text='Assistência local · você controla os acessos.',style='Experience.Muted.TLabel').pack(anchor='w',pady=(2,8))
-        ai_header=ttk.Frame(w); ai_header.pack(fill='x',pady=(0,8))
+        ttk.Button(top,text='Alternar tema',command=self.hub.toggle_theme).pack(side='right',padx=(0,8))
+        ai_header=ttk.Frame(w,padding=(10,6),style='Experience.Card.TFrame'); ai_header.pack(fill='x',pady=(0,6))
         self.ai_state=tk.StringVar(w,'IA local · escolha um modelo')
-        ttk.Label(ai_header,textvariable=self.ai_state,style='Experience.Connection.TLabel').pack(side='left')
-        self.ai_toggle=ttk.Button(ai_header,text='Configurar IA',command=self.toggle_ai_settings)
+        ttk.Label(ai_header,textvariable=self.ai_state,style='Experience.Model.TLabel',wraplength=330).pack(side='left',fill='x',expand=True)
+        self.ai_toggle=ttk.Button(ai_header,text='Configurar IA',command=self.toggle_ai_settings,style='Experience.Quiet.TButton')
         self.ai_toggle.pack(side='right')
-        self.ai_settings=ttk.Frame(w,padding=10,style='Experience.Card.TFrame')
+        self.ai_settings=ttk.Frame(w,padding=12,style='Experience.Card.TFrame')
         setup=self.ai_settings
         ttk.Label(setup,text='Configure seu assistente',style='Experience.Card.TLabel',font=('Segoe UI',13,'bold')).pack(anchor='w')
-        ttk.Label(setup,text='O Ollama executa a IA no seu computador. Prepare um modelo para conversar sem enviar suas mensagens à nuvem. Os downloads precisam da sua autorização.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,6))
+        ttk.Label(setup,text='Escolha um modelo Ollama local. Conversas ficam no computador; downloads exigem sua autorização.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,6))
         modelrow=ttk.Frame(setup,style='Experience.Card.TFrame'); modelrow.pack(fill='x')
         self.ai_header=ai_header
         self.mode_status=tk.StringVar(w,'Pronto · microfone e tela desligados')
-        modes=ttk.Frame(w,padding=(12,8),style='Experience.Card.TFrame'); modes.pack(fill='x',pady=(0,10))
-        ttk.Label(modes,textvariable=self.mode_status,style='Experience.Activity.TLabel',wraplength=600).pack(side='left',fill='x',expand=True)
-        self.global_stop=ttk.Button(modes,text='Parar atividade',command=self.stop,style='Aeris.Stop.TButton'); self.global_stop.pack(side='right')
+        modes=ttk.Frame(w,padding=(10,2)); modes.pack(fill='x',pady=(0,8))
+        ttk.Label(modes,textvariable=self.mode_status,style='Experience.Muted.TLabel',wraplength=380).pack(side='left',fill='x',expand=True)
+        self.global_stop=ttk.Button(modes,text='Parar atividade',command=self.stop,style='Experience.Stop.TButton'); self.global_stop.pack(side='right')
         self.activity_progress=ttk.Progressbar(w,mode='indeterminate',style='Experience.Horizontal.TProgressbar')
         self.ai_open=False
         ttk.Label(modelrow,text='Modelo local').pack(side='left')
@@ -128,7 +128,7 @@ class Conversation(CompanionWindow):
         self.test_ai_button=ttk.Button(modelrow,text='Testar IA',command=self.test_ai); self.test_ai_button.pack(side='left',padx=4)
         self.ready_state=tk.StringVar(w,'Nenhum diagnóstico executado.')
         ttk.Label(setup,textvariable=self.ready_state,wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(6,0))
-        ttk.Label(setup,text='Durante a preparação, as funções que usam a IA ou o mesmo recurso local ficam pausadas. Anotações e ferramentas independentes continuam disponíveis.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,0))
+        ttk.Label(setup,text='Durante a preparação, funções de IA ficam pausadas; ferramentas independentes continuam disponíveis.',wraplength=580,style='Experience.Card.TLabel').pack(anchor='w',pady=(4,0))
         info=inspect_environment()
         voice='Windows detectado; voz e tela ainda não testadas.' if info.windows else 'Voz e tela nativas exigem Windows.'
         audio=('Áudio interno: dependências encontradas; modelo e dispositivo ainda não testados.' if info.loopback_candidate else 'Áudio interno: opcional, exige execução por código-fonte no Windows e dependências próprias.')
@@ -140,61 +140,69 @@ class Conversation(CompanionWindow):
         self.panes=panes=ttk.Frame(w); panes.pack(fill='both',expand=True)
         panes.columnconfigure(0,weight=3); panes.columnconfigure(1,weight=0); panes.rowconfigure(0,weight=1)
         left=ttk.Frame(panes,padding=(0,0,8,0)); right=ttk.Frame(panes,padding=(8,0,0,0)); left.grid(row=0,column=0,sticky='nsew'); right.grid(row=0,column=1,sticky='nsew'); self.context_panel=right; self.chat_panel=left; right.grid_remove(); self.context_open=False; self.compact=False
-        chathead=ttk.Frame(left); chathead.pack(fill='x',pady=(0,8))
-        ttk.Label(chathead,text='CONVERSA',style='Experience.Section.TLabel').pack(side='left')
-        self.context_toggle=ttk.Button(chathead,text='Mostrar contexto',command=self.toggle_context)
+        self.composer=ttk.Frame(left,padding=(12,8),style='Experience.Card.TFrame'); self.composer.pack(side='bottom',fill='x',pady=(8,0))
+        chathead=ttk.Frame(left); chathead.pack(fill='x',pady=(0,6))
+        ttk.Label(chathead,text='CONVERSA PRIVADA',style='Experience.Section.TLabel').pack(side='left')
+        self.context_toggle=ttk.Button(chathead,text='Mostrar contexto',command=self.toggle_context,style='Experience.Quiet.TButton')
         self.context_toggle.pack(side='right')
-        chatbox=self.chatbox=ttk.Frame(left,style='Experience.Card.TFrame'); chatbox.pack(fill='both',expand=True)
-        self.welcome=ttk.Frame(chatbox,padding=12,height=96,style='Experience.Card.TFrame'); self.welcome.pack_propagate(False)
-        center=ttk.Frame(self.welcome,style='Experience.Card.TFrame'); center.pack(expand=True)
-        self.welcome_mark=wind_mark(center,hub.settings.appearance.theme,size=64); self.welcome_mark.pack(pady=(0,8))
-        ttk.Label(center,text='Como posso ajudar?',style='Experience.Welcome.TLabel',anchor='center').pack(fill='x')
-        ttk.Label(center,text='Escreva uma pergunta ou abra um espaço de trabalho.',style='Experience.WelcomeMuted.TLabel',wraplength=340,justify='center',anchor='center').pack(fill='x',pady=(4,12))
-        quick=ttk.Frame(center,style='Experience.Card.TFrame'); quick.pack(fill='x')
-        for index,(label,view) in enumerate((('Analisar tela','screen'),('Anotações','notes'),('Reuniões','meeting'))):
-            ttk.Button(quick,text=label,command=lambda v=view:self.hub.navigate(v)).grid(row=index//2,column=index%2,sticky='ew',padx=3,pady=3,columnspan=2 if index==2 else 1)
-        quick.columnconfigure(0,weight=1); quick.columnconfigure(1,weight=1)
+        chatbox=self.chatbox=ttk.Frame(left); chatbox.pack(fill='both',expand=True)
+        self.welcome=ttk.Frame(chatbox,padding=8,height=96); self.welcome.pack_propagate(False)
+        # Reserve shortcuts before the flexible hero, so compact windows cannot crop a card.
+        quick=ttk.Frame(self.welcome); quick.pack(side='bottom',fill='x',pady=(2,0))
+        self.quick_actions={}
+        for index,(label,detail,view) in enumerate((('Tela','Analisar captura','screen'),('Anotações','Organizar ideias','notes'),('Reuniões','Transcrever e revisar','meeting'))):
+            button=ttk.Button(quick,text=label+'\n'+detail,command=lambda v=view:self.hub.navigate(v),style='Experience.Launch.TButton')
+            button.grid(row=0,column=index,sticky='nsew',padx=3); self.quick_actions[view]=button
+            quick.columnconfigure(index,weight=1,uniform='launch')
+        center=ttk.Frame(self.welcome); center.pack(fill='both',expand=True)
+        hero=ttk.Frame(center); hero.place(relx=.5,rely=.5,anchor='center')
+        self.welcome_mark=wind_mark(hero,hub.settings.appearance.theme,size=36,surface='air'); self.welcome_mark.pack(pady=(0,2))
+        self.hero_title=ttk.Label(hero,text='Como posso ajudar?',style='Experience.Hero.TLabel',anchor='center'); self.hero_title.pack(fill='x')
+        self.hero_subtitle=ttk.Label(hero,text='Trabalhe com a IA local, do seu jeito.',style='Experience.Muted.TLabel',wraplength=320,justify='center',anchor='center'); self.hero_subtitle.pack(fill='x',pady=(2,0))
+        center.bind('<Configure>',self.resize_hero,add='+')
         self.transcript=tk.Text(chatbox,wrap='word',height=5,state='disabled',font=('Segoe UI',11),padx=16,pady=14,relief='flat',highlightthickness=1)
         self.transcript.pack(side='left',fill='both',expand=True)
         self.chat_scroll=ttk.Scrollbar(chatbox,command=self.transcript.yview); self.chat_scroll.pack(side='right',fill='y'); self.transcript.configure(yscrollcommand=self.chat_scroll.set)
-        self.hint_panel=ttk.Frame(left,padding=8,style='Experience.Card.TFrame')
+        self.hint_panel=ttk.Frame(self.composer,padding=8,style='Experience.Card.TFrame')
         self.hint_text=tk.StringVar(w,'')
         ttk.Label(self.hint_panel,textvariable=self.hint_text,wraplength=330,justify='left',style='Experience.Card.TLabel').pack(fill='x')
         self.hint_button=ttk.Button(self.hint_panel,text='Conhecer ferramenta',command=self.open_hint)
         self.hint_button.pack(anchor='w',pady=(4,0))
         self.hint_name=None; self.ai_hint=None
-        self.input=tk.Text(left,wrap='word',height=3,font=('Segoe UI',11),padx=12,pady=8,relief='flat',highlightthickness=1); self.input.pack(fill='x',pady=(12,3))
-        self.count=tk.StringVar(w,'0 / 4000 caracteres'); editor_hint=ttk.Frame(left); editor_hint.pack(fill='x')
-        ttk.Label(editor_hint,text='Ctrl+Enter para enviar',style='Experience.Muted.TLabel').pack(side='left')
-        ttk.Label(editor_hint,textvariable=self.count,style='Experience.Muted.TLabel').pack(side='right')
+        self.input=tk.Text(self.composer,wrap='word',height=2,font=('Segoe UI',11),padx=10,pady=8,relief='flat',highlightthickness=1); self.input.pack(fill='x',pady=(0,4))
+        self.count=tk.StringVar(w,'0 / 4000 caracteres'); editor_hint=ttk.Frame(self.composer,style='Experience.Card.TFrame'); editor_hint.pack(fill='x')
+        ttk.Label(editor_hint,text='Ctrl+Enter para enviar',style='Experience.ComposerMuted.TLabel').pack(side='left')
+        ttk.Label(editor_hint,textvariable=self.count,style='Experience.ComposerMuted.TLabel').pack(side='right')
         self.input.bind('<<Modified>>',self.input_changed); self.input.edit_modified(False)
         self.input.bind('<Control-Return>',self.keyboard_send)
-        self.visual_notice=ttk.Frame(left,padding=6,style='Experience.Card.TFrame')
+        self.visual_notice=ttk.Frame(self.composer,padding=6,style='Experience.Card.TFrame')
         self.visual_notice_text=tk.StringVar(w,'')
         ttk.Label(self.visual_notice,textvariable=self.visual_notice_text,wraplength=330,style='Experience.Card.TLabel').pack(fill='x')
         ttk.Button(self.visual_notice,text='Usar texto sem imagem',command=self.release_question).pack(anchor='w',pady=(4,0))
-        row=ttk.Frame(left); row.pack(fill='x',pady=6)
+        row=ttk.Frame(self.composer,style='Experience.Card.TFrame'); row.pack(fill='x',pady=(6,0))
         self.send_button=ttk.Button(row,text='Enviar',style='Experience.Primary.TButton',command=self.send); self.send_button.pack(side='right')
         self.mic_button=ttk.Button(row,text='Ditar',command=self.listen); self.mic_button.pack(side='left')
-        self.voice_button=ttk.Button(row,text='Conversar por voz',command=self.toggle_voice,style='Experience.Primary.TButton'); self.voice_button.pack(side='left',padx=4)
+        self.voice_button=ttk.Button(row,text='Conversar por voz',command=self.toggle_voice); self.voice_button.pack(side='left',padx=4)
         self.stop_button=ttk.Button(row,text='Parar',command=self.stop); self.stop_button.pack_forget()
-        row=ttk.Frame(left); row.pack(fill='x')
-        self.speak_button=ttk.Button(row,text='Ouvir resposta',command=self.speak); self.speak_button.pack(side='left')
+        self.advanced_toggle=ttk.Button(row,text='Mais opções',command=self.toggle_advanced); self.advanced_toggle.pack(side='right',padx=4)
         self.voice_indicator=tk.StringVar(w,'Voz desligada')
-        self.voice_strip=ttk.Frame(left); self.voice_strip.pack(fill='x',pady=(3,0),before=self.chatbox)
-        self.voice_panel=ttk.Label(self.voice_strip,textvariable=self.voice_indicator,style='Experience.Section.TLabel'); self.voice_panel.pack(anchor='w')
+        self.voice_strip=ttk.Frame(left,padding=(12,8),style='Experience.Card.TFrame')
+        voice_head=ttk.Frame(self.voice_strip,style='Experience.Card.TFrame'); voice_head.pack(fill='x')
+        self.voice_panel=ttk.Label(voice_head,textvariable=self.voice_indicator,style='Experience.Model.TLabel'); self.voice_panel.pack(side='left',fill='x',expand=True)
+        self.voice_stop=ttk.Button(voice_head,text='Interromper',command=self.stop,style='Experience.Stop.TButton'); self.voice_stop.pack(side='right')
         self.voice_meter=ttk.Progressbar(self.voice_strip,mode='determinate',maximum=100,style='Experience.Horizontal.TProgressbar')
-        self.voice_live=tk.StringVar(w,''); self.voice_live_label=ttk.Label(self.voice_strip,textvariable=self.voice_live,wraplength=460,style='Experience.Muted.TLabel')
+        self.voice_live=tk.StringVar(w,''); self.voice_live_label=ttk.Label(self.voice_strip,textvariable=self.voice_live,wraplength=460,style='Experience.ComposerMuted.TLabel')
         self.advanced_open=False
-        self.route_button=ttk.Button(row,text='Encontrar ferramenta',command=self.route_tool); self.route_button.pack(side='left',padx=4)
-        self.advanced_toggle=ttk.Button(row,text='Mais opções',command=self.toggle_advanced); self.advanced_toggle.pack(side='right')
-        self.advanced=ttk.Frame(left)
+        self.advanced=ttk.Frame(self.composer,padding=(8,4),style='Experience.Card.TFrame')
+        extra=ttk.Frame(self.advanced,style='Experience.Card.TFrame'); extra.pack(fill='x')
+        self.speak_button=ttk.Button(extra,text='Ouvir resposta',command=self.speak); self.speak_button.pack(side='left')
+        self.route_button=ttk.Button(extra,text='Encontrar ferramenta',command=self.route_tool); self.route_button.pack(side='left',padx=4)
         self.auto_speak=tk.BooleanVar(w,False)
         self.auto_button=ttk.Checkbutton(self.advanced,text='Ler respostas automaticamente',variable=self.auto_speak); self.auto_button.pack(anchor='w')
         row=ttk.Frame(self.advanced); row.pack(fill='x')
         self.prepare_button=ttk.Button(row,text='Preparar ação',command=self.prepare_action); self.prepare_button.pack(side='left')
         self.suggest_button=ttk.Button(row,text='Preparar ação com IA',command=self.suggest); self.suggest_button.pack(side='left',padx=4)
-        self.proposal_panel=ttk.Frame(left,padding=5,style='Experience.Card.TFrame')
+        self.proposal_panel=ttk.Frame(self.composer,padding=5,style='Experience.Card.TFrame')
         self.candidate_label=tk.StringVar(w,''); ttk.Label(self.proposal_panel,textvariable=self.candidate_label,wraplength=310,justify='left',style='Experience.Card.TLabel').pack(anchor='w')
         self.preview=tk.StringVar(w,''); ttk.Label(self.proposal_panel,textvariable=self.preview,wraplength=310,justify='left',style='Experience.Card.TLabel').pack(anchor='w')
         row=ttk.Frame(self.proposal_panel,style='Experience.Card.TFrame'); row.pack(fill='x')
@@ -208,7 +216,7 @@ class Conversation(CompanionWindow):
         tabs.enable_traversal()
         screen=ttk.Frame(tabs,padding=9); tabs.add(screen,text='Tela')
         ttk.Label(screen,text='Acompanhe a tela principal',style='Experience.Subtitle.TLabel',wraplength=320).pack(anchor='w')
-        ttk.Label(screen,text='Capture uma imagem ou acompanhe a tela por até 5 minutos. Somente a última imagem fica na memória. Revise antes de enviar à IA.',wraplength=320,justify='left').pack(anchor='w',pady=5)
+        ttk.Label(screen,text='Capture a tela ou acompanhe por até 5 minutos. Só a última imagem fica na memória; revise antes de enviar à IA.',wraplength=460,justify='left').pack(anchor='w',pady=5)
         # Reserve the action area before allocating space to the image preview.
         controls=ttk.Frame(screen); controls.pack(side='bottom',fill='x')
         controls.columnconfigure(0,weight=1); controls.columnconfigure(1,weight=1)
@@ -228,25 +236,33 @@ class Conversation(CompanionWindow):
         self.note=tk.Text(notes,wrap='word',height=7,relief='flat',highlightthickness=1,padx=8,pady=5); self.note.pack(fill='both',expand=True)
         ttk.Button(notes,text='Adicionar última resposta',command=self.append_answer).pack(fill='x',pady=(8,3))
         ttk.Button(notes,text='Salvar anotação na sessão',command=self.save_note).pack(fill='x')
-        meetings=ttk.Frame(tabs,padding=9); tabs.add(meetings,text='Reunião')
-        ttk.Label(meetings,text='Reuniões',style='Experience.Subtitle.TLabel').pack(anchor='w')
+        meetings=ttk.Frame(tabs,padding=8); tabs.add(meetings,text='Reunião')
+        self.meeting_steps=ttk.Frame(meetings); self.meeting_steps.pack(fill='x',pady=(0,4))
+        self.meeting_step_labels=[]
+        for index,title in enumerate(('1  Preparar','2  Transcrever','3  Revisar')):
+            step=ttk.Label(self.meeting_steps,text=title,style='Experience.Step.TLabel',anchor='center'); step.grid(row=0,column=index,sticky='ew',padx=2); self.meeting_steps.columnconfigure(index,weight=1); self.meeting_step_labels.append(step)
         self.meeting_status=tk.StringVar(w,'1 · Preparar áudio')
-        ttk.Label(meetings,textvariable=self.meeting_status,style='Experience.Section.TLabel',wraplength=310).pack(anchor='w',pady=(3,0))
+        self.meeting_status_label=ttk.Label(meetings,textvariable=self.meeting_status,style='Experience.Section.TLabel',wraplength=310); self.meeting_status_label.pack(anchor='w')
         self.meeting_detail=tk.StringVar(w,'Avise os participantes antes de iniciar.')
-        ttk.Label(meetings,textvariable=self.meeting_detail,style='Experience.Muted.TLabel',wraplength=310,justify='left').pack(anchor='w',pady=(2,4))
+        self.meeting_detail_label=ttk.Label(meetings,textvariable=self.meeting_detail,style='Experience.Muted.TLabel',wraplength=310,justify='left'); self.meeting_detail_label.pack(anchor='w',pady=(1,3))
         self.meeting_meter=ttk.Progressbar(meetings,maximum=100,mode='determinate',style='Experience.Horizontal.TProgressbar')
-        row=ttk.Frame(meetings); row.pack(fill='x',pady=3)
-        self.meeting_start=ttk.Button(row,text='Microfone',command=self.start_meeting,style='Experience.Primary.TButton'); self.meeting_start.pack(side='left',fill='x',expand=True)
-        self.meeting_loopback=ttk.Button(row,text='Áudio interno',command=self.start_internal_meeting); self.meeting_loopback.pack(side='left',fill='x',expand=True,padx=(4,0))
-        ttk.Label(meetings,text='Áudio interno: '+('experimental, exige modelo Whisper local.' if loopback_available() else 'indisponível nesta instalação.'),style='Experience.Muted.TLabel',wraplength=310).pack(anchor='w')
-        self.meeting_stop=ttk.Button(meetings,text='Parar transcrição',command=self.stop_meeting,style='Aeris.Stop.TButton'); self.meeting_stop.pack(fill='x',pady=3)
-        self.meeting_editors=ttk.Notebook(meetings); self.meeting_editors.pack(fill='both',expand=True,pady=4)
+        self.meeting_controls=ttk.Frame(meetings); self.meeting_controls.pack(fill='x',pady=3)
+        self.meeting_start=ttk.Button(self.meeting_controls,text='Iniciar microfone',command=self.start_meeting,style='Experience.Primary.TButton')
+        self.meeting_loopback=ttk.Button(self.meeting_controls,text='Áudio interno',command=self.start_internal_meeting)
+        self.meeting_stop=ttk.Button(self.meeting_controls,text='Parar transcrição',command=self.stop_meeting,style='Experience.Stop.TButton')
+        self.meeting_actions=ttk.Frame(meetings); self.meeting_actions.pack(side='bottom',fill='x',pady=(4,0))
+        self.minutes_button=ttk.Button(self.meeting_actions,text='Revisar ata com IA',command=self.meeting_summary,style='Experience.Primary.TButton')
+        self.meeting_save=ttk.Button(self.meeting_actions,text='Salvar texto na sessão',command=self.save_meeting)
+        self.meeting_wide=None; self.layout_meeting_controls(False)
+        meetings.bind('<Configure>',self.resize_meeting,add='+')
+        self.meeting_editors=ttk.Notebook(meetings); self.meeting_editors.pack(fill='both',expand=True,pady=4); self.meeting_editors.enable_traversal()
         transcript_tab=ttk.Frame(self.meeting_editors,padding=3); self.meeting_editors.add(transcript_tab,text='Transcrição')
         notes_tab=ttk.Frame(self.meeting_editors,padding=3); self.meeting_editors.add(notes_tab,text='Minhas notas')
-        self.meeting_text=tk.Text(transcript_tab,wrap='word',height=5,relief='flat',highlightthickness=1,padx=8,pady=5); self.meeting_text.pack(fill='both',expand=True)
-        self.meeting_notes=tk.Text(notes_tab,wrap='word',height=5,relief='flat',highlightthickness=1,padx=8,pady=5); self.meeting_notes.pack(fill='both',expand=True)
-        self.minutes_button=ttk.Button(meetings,text='Revisar ata com IA',command=self.meeting_summary); self.minutes_button.pack(fill='x',pady=3)
-        self.meeting_save=ttk.Button(meetings,text='Salvar texto na sessão',command=self.save_meeting); self.meeting_save.pack(fill='x',pady=3)
+        self.meeting_text=tk.Text(transcript_tab,wrap='word',height=3,relief='flat',highlightthickness=1,padx=8,pady=5)
+        self.meeting_notes=tk.Text(notes_tab,wrap='word',height=3,relief='flat',highlightthickness=1,padx=8,pady=5)
+        for editor,tab in ((self.meeting_text,transcript_tab),(self.meeting_notes,notes_tab)):
+            scroll=ttk.Scrollbar(tab,orient='vertical',command=editor.yview); scroll.pack(side='right',fill='y')
+            editor.configure(yscrollcommand=scroll.set); editor.pack(side='left',fill='both',expand=True)
         for editor in (self.input,self.transcript,self.note,self.meeting_text,self.meeting_notes):
             editor.bind('<Tab>',lambda e:self.traverse_editor(e.widget,1))
             editor.bind('<Shift-Tab>',lambda e:self.traverse_editor(e.widget,-1))
@@ -265,6 +281,30 @@ class Conversation(CompanionWindow):
         target=widget.tk_focusNext() if direction==1 else widget.tk_focusPrev()
         if target is not None: target.focus_set()
         return 'break'
+    def resize_meeting(self,event):
+        if event.width<=1: return
+        width=max(180,event.width-20)
+        self.meeting_status_label.configure(wraplength=width)
+        self.meeting_detail_label.configure(wraplength=width)
+        self.layout_meeting_controls(width>=480)
+    def layout_meeting_controls(self,wide):
+        if wide==self.meeting_wide: return
+        self.meeting_wide=wide
+        for frame,controls in ((self.meeting_controls,(self.meeting_start,self.meeting_loopback,self.meeting_stop)),(self.meeting_actions,(self.minutes_button,self.meeting_save))):
+            for column in range(3): frame.columnconfigure(column,weight=0)
+            columns=len(controls) if wide else (2 if frame is self.meeting_controls else 1)
+            for column in range(columns): frame.columnconfigure(column,weight=1)
+            for index,control in enumerate(controls):
+                span=2 if not wide and frame is self.meeting_controls and index==2 else 1
+                control.grid(row=index//columns,column=index%columns,columnspan=span,sticky='ew',padx=2,pady=2)
+    def resize_hero(self,event):
+        # On short layouts, prioritize actions and message editor, not decoration.
+        compact=event.height<110 or event.width<340
+        if compact:
+            self.welcome_mark.pack_forget(); self.hero_subtitle.pack_forget()
+        else:
+            if not self.welcome_mark.winfo_manager(): self.welcome_mark.pack(before=self.hero_title,pady=(0,2))
+            if not self.hero_subtitle.winfo_manager(): self.hero_subtitle.pack(fill='x',pady=(2,0))
     def resize_workspace(self,width):
         compact=compact_workspace(width)
         if compact!=self.compact:
@@ -569,13 +609,13 @@ class Conversation(CompanionWindow):
             self.speech('speak')
     def toggle_advanced(self):
         self.advanced_open=not self.advanced_open
-        if self.advanced_open: self.advanced.pack(fill='x',pady=3,before=self.chatbox)
+        if self.advanced_open: self.advanced.pack(fill='x',pady=3,before=self.input)
         else: self.advanced.pack_forget()
         self.advanced_toggle.configure(text='Menos opções' if self.advanced_open else 'Mais opções')
     def refresh(self):
         if self.closed: return
         if self.candidate or self.session.pending:
-            if not self.proposal_panel.winfo_manager(): self.proposal_panel.pack(fill='x',pady=4)
+            if not self.proposal_panel.winfo_manager(): self.proposal_panel.pack(fill='x',pady=4,before=self.input)
         else: self.proposal_panel.pack_forget()
         free=self.idle()
         linked=self.screen_question is not None or self.visual_invalid
@@ -609,7 +649,10 @@ class Conversation(CompanionWindow):
         self.monitor_button.configure(text='Parar acompanhamento' if self.vision.active else 'Acompanhar tela',state='normal' if free or self.vision.active else 'disabled')
         self.vision_state.set(f'TELA ATIVA · {self.vision.frames}/{MAX_FRAMES} capturas' if self.vision.active else 'Acompanhamento desligado')
         self.voice_button.configure(text='Parar voz' if self.voice.active else 'Conversar por voz',state='normal' if free or self.voice.active else 'disabled')
-        self.voice_indicator.set(mode if self.voice.active or self.voice_capture_job==self.job and self.busy else 'Voz desligada')
+        voice_engaged=self.voice.active or self.voice_capture_job==self.job and self.busy
+        self.voice_indicator.set(mode if voice_engaged else 'Voz desligada')
+        if voice_engaged and not self.voice_strip.winfo_manager(): self.voice_strip.pack(fill='x',pady=(3,0),before=self.chatbox)
+        elif not voice_engaged: self.voice_strip.pack_forget()
         self.input.configure(state='disabled' if self.voice.active else 'normal')
         for button in (self.send_button,self.mic_button,self.prepare_button,self.suggest_button,self.capture_button,self.meeting_start,self.detect_button):
             button.configure(state='normal' if free else 'disabled')
@@ -631,8 +674,8 @@ class Conversation(CompanionWindow):
         self.refresh_vision_panel()
     def draw(self):
         self.transcript.configure(state='normal'); self.transcript.delete('1.0','end')
-        self.transcript.tag_configure('person',font=('Segoe UI',10,'bold'),spacing1=12,spacing3=4)
-        self.transcript.tag_configure('message',spacing3=10)
+        self.transcript.tag_configure('person',font=('Segoe UI',11,'bold'),spacing1=16,spacing3=5)
+        self.transcript.tag_configure('message',spacing3=14,lmargin1=8,lmargin2=8,rmargin=12)
         if not self.history and self.stream_pending is None:
             self.transcript.insert('end','Olá! Como posso ajudar hoje?\n','person')
             self.transcript.insert('end','Escreva o que precisa fazer. Posso ajudar a encontrar uma ferramenta, conversar sobre um assunto ou preparar uma ação. Você decide o que compartilhar.','message')
@@ -1123,12 +1166,15 @@ class Conversation(CompanionWindow):
             self.stop_meeting('Microfone indisponível. Confira o reconhecedor pt-BR e tente novamente.')
 
     def refresh_meeting_status(self):
+        stage=1 if self.meeting_active else 2 if self.meeting_phase=='review' or (self.busy and self.kind=='minutes') else 0
+        for index,label in enumerate(self.meeting_step_labels):
+            label.configure(style='Experience.CurrentStep.TLabel' if index==stage else 'Experience.Step.TLabel')
         if self.meeting_active:
             if self.meeting_source=='mic':
                 state=self.voice_capture_state if self.busy and self.kind=='meeting_mic' and self.voice_capture_job==self.job else 'preparing'
                 label={'preparing':'Preparando microfone','Silence':'Microfone ativo · aguardando fala','Speech':'Microfone ativo · reconhecendo','Stopped':'Finalizando trecho'}.get(state,'Preparando microfone')
                 level=self.voice_level if state in ('Silence','Speech') else 0
-                if not self.meeting_meter.winfo_manager(): self.meeting_meter.pack(fill='x',before=self.meeting_stop,pady=2)
+                if not self.meeting_meter.winfo_manager(): self.meeting_meter.pack(fill='x',before=self.meeting_controls,pady=2)
                 self.meeting_meter.configure(value=level)
                 if self.meeting_badge is not None and self.meeting_badge.winfo_exists(): self.meeting_badge_meter.configure(value=level)
                 detail=(self.voice_partial[:180] if self.voice_partial else 'Ditado em blocos · pausas entre trechos.')
@@ -1148,7 +1194,7 @@ class Conversation(CompanionWindow):
                 self.meeting_detail.set('Nenhuma tarefa ou ata será salva automaticamente.')
             else:
                 self.meeting_status.set('1 · Preparar áudio')
-                self.meeting_detail.set('Avise todos os participantes. Não identifica interlocutores.')
+                self.meeting_detail.set('Avise os participantes. Sem identificação de interlocutores. '+('Áudio interno experimental: Whisper local.' if loopback_available() else 'Áudio interno indisponível.'))
 
     def meeting_content(self):
         transcript=self.meeting_text.get('1.0','end-1c')
@@ -1450,7 +1496,7 @@ class ExperienceHub(Hub):
         sw=self.root.winfo_screenwidth(); sh=self.root.winfo_screenheight()
         width=min(1240,max(760,sw-44)); height=min(780,max(540,sh-100))
         self.root.geometry(f'{width}x{height}+16+12'); self.root.minsize(min(870,width),min(570,height))
-        side=self.sidebar=ttk.Frame(self.root,padding=16,width=208,style='Experience.Side.TFrame'); side.pack(side='left',fill='y'); side.pack_propagate(False)
+        side=self.sidebar=ttk.Frame(self.root,padding=16,width=216,style='Experience.Side.TFrame'); side.pack(side='left',fill='y'); side.pack_propagate(False)
         self.sidebar_compact=False
         brand=ttk.Frame(side,style='Experience.Side.TFrame'); brand.pack(fill='x',pady=(0,4))
         self.sidebar_mark=wind_mark(brand,self.settings.appearance.theme,size=40,surface='sidebar',ink='sidebar_muted'); self.sidebar_mark.pack(side='left')
@@ -1461,7 +1507,7 @@ class ExperienceHub(Hub):
         self.nav_buttons={}
         for label,command in [('Conversar',lambda:self.navigate('chat')),('Tela',lambda:self.navigate('screen')),('Anotações',lambda:self.navigate('notes')),('Reuniões',lambda:self.navigate('meeting')),('Tarefas',lambda:self.open_friendly('Checklist')),('Ferramentas',lambda:self.navigate('catalog'))]:
             button=ttk.Button(side,text=label,command=command,style='Experience.Nav.TButton'); button.pack(fill='x',pady=2); self.nav_buttons[label]=button
-        ttk.Separator(side).pack(fill='x',pady=16)
+        ttk.Separator(side).pack(fill='x',pady=10)
         ttk.Label(side,text='PREFERÊNCIAS',style='Experience.SideSection.TLabel').pack(anchor='w',pady=(0,8))
         ttk.Button(side,text='Configurações',command=self.open_appearance,style='Experience.Nav.TButton').pack(fill='x',pady=3)
         ttk.Button(side,text='Privacidade',command=self.open_privacy,style='Experience.Nav.TButton').pack(fill='x',pady=3)
@@ -1469,9 +1515,19 @@ class ExperienceHub(Hub):
         self.sidebar_footer=ttk.Label(side,text='K&G Vision\nVersão em desenvolvimento',style='Experience.Side.TLabel',wraplength=150); self.sidebar_footer.pack(side='bottom',anchor='w')
         self.conversation=Conversation(self,self.root)
         self.navigate('chat')
+    def toggle_theme(self):
+        # Respect any unsaved appearance preferences instead of overwriting them.
+        if self.alive(self.appearance_window):
+            self.appearance_window.window.lift(); return
+        current=self.settings.appearance
+        target='Claro' if current.theme=='Escuro' else 'Escuro'
+        try: self.settings.set_appearance(replace(current,theme=target))
+        except (OSError,ValueError):
+            messagebox.showerror('Aeris','Não foi possível salvar o tema.',parent=self.root); return
+        self.apply_appearance()
     def toggle_sidebar(self):
         self.sidebar_compact=not self.sidebar_compact
-        self.sidebar.configure(width=154 if self.sidebar_compact else 208,padding=8 if self.sidebar_compact else 16)
+        self.sidebar.configure(width=154 if self.sidebar_compact else 216,padding=8 if self.sidebar_compact else 16)
         self.sidebar_slogan.configure(wraplength=130 if self.sidebar_compact else 165)
         self.sidebar_footer.configure(wraplength=130 if self.sidebar_compact else 150)
         self.sidebar_toggle.configure(text='Expandir menu' if self.sidebar_compact else 'Recolher menu')
@@ -1480,8 +1536,8 @@ class ExperienceHub(Hub):
         self.recent_tools=[]
         self.catalog=ttk.Frame(self.root,padding=18)
         f=self.catalog
-        ttk.Label(f,text='O que você deseja fazer?',style='Experience.Title.TLabel').pack(anchor='w')
-        ttk.Label(f,text='Escolha um objetivo ou pesquise pelo que precisa fazer.',style='Experience.Muted.TLabel').pack(anchor='w',pady=(2,12))
+        ttk.Label(f,text='Biblioteca de ferramentas',style='Experience.Title.TLabel').pack(anchor='w')
+        ttk.Label(f,text='50 ferramentas locais, organizadas por objetivo. Escolha uma para conhecer ou abrir.',style='Experience.Muted.TLabel').pack(anchor='w',pady=(2,12))
         ttk.Label(f,text='Buscar por nome, tarefa ou exemplo',style='Experience.Muted.TLabel').pack(anchor='w')
         filters=ttk.Frame(f); filters.pack(fill='x',pady=(0,8))
         self.search=ttk.Entry(filters,textvariable=self.query); self.search.pack(side='left',fill='x',expand=True,ipady=5)
@@ -1504,13 +1560,14 @@ class ExperienceHub(Hub):
         self.layout_catalog_filters(True)
         choices.bind('<Configure>',self.resize_catalog_filters,add='+')
         self.count=ttk.Label(f,text='',style='Experience.Muted.TLabel'); self.count.pack(anchor='w',pady=(0,6))
-        body=ttk.Frame(f); body.pack(fill='both',expand=True); body.columnconfigure(0,weight=3); body.columnconfigure(1,weight=2); body.rowconfigure(0,weight=1)
+        body=ttk.Frame(f); body.pack(fill='both',expand=True); body.columnconfigure(0,weight=2); body.columnconfigure(1,weight=3); body.rowconfigure(0,weight=1)
         left=ttk.Frame(body); left.grid(row=0,column=0,sticky='nsew',padx=(0,10))
         self.listbox=tk.Listbox(left,font=('Segoe UI',11),relief='flat',highlightthickness=1,exportselection=False,activestyle='none',width=24)
-        left.columnconfigure(0,weight=1); left.rowconfigure(0,weight=1)
-        self.listbox.grid(row=0,column=0,sticky='nsew')
-        sb=ttk.Scrollbar(left,command=self.listbox.yview); sb.grid(row=0,column=1,sticky='ns')
-        horizontal=ttk.Scrollbar(left,orient='horizontal',command=self.listbox.xview); horizontal.grid(row=1,column=0,sticky='ew')
+        ttk.Label(left,text='RESULTADOS',style='Experience.Section.TLabel').grid(row=0,column=0,sticky='w',pady=(0,6))
+        left.columnconfigure(0,weight=1); left.rowconfigure(1,weight=1)
+        self.listbox.grid(row=1,column=0,sticky='nsew')
+        sb=ttk.Scrollbar(left,command=self.listbox.yview); sb.grid(row=1,column=1,sticky='ns')
+        horizontal=ttk.Scrollbar(left,orient='horizontal',command=self.listbox.xview); horizontal.grid(row=2,column=0,sticky='ew')
         self.listbox.configure(yscrollcommand=sb.set,xscrollcommand=horizontal.set)
         self.listbox.bind('<<ListboxSelect>>',self.show_selected); self.listbox.bind('<Return>',self.open_selected); self.listbox.bind('<Double-1>',self.open_selected)
         self.listbox.bind('<Escape>',self.focus_catalog_search)
@@ -1526,9 +1583,9 @@ class ExperienceHub(Hub):
         for key,amount,unit in (('<Up>',-1,'units'),('<Down>',1,'units'),('<Prior>',-1,'pages'),('<Next>',1,'pages')):
             self.detail_canvas.bind(key,lambda e,a=amount,u=unit:self.scroll_catalog_detail(a,u))
         self.detail_name=ttk.Label(detail,text='',style='Experience.Detail.TLabel',wraplength=250,justify='left'); self.detail_name.pack(anchor='w',fill='x')
-        self.detail_status=ttk.Label(detail,text='',style='Experience.Card.TLabel',wraplength=215); self.detail_status.pack(anchor='w',pady=(4,12),fill='x')
+        self.detail_status=ttk.Label(detail,text='',style='Experience.Model.TLabel',wraplength=215); self.detail_status.pack(anchor='w',pady=(4,12),fill='x')
         self.detail_desc=ttk.Label(detail,text='',style='Experience.Card.TLabel',wraplength=215,justify='left'); self.detail_desc.pack(anchor='w',fill='x')
-        self.example=ttk.Label(detail,text='',style='Experience.Card.TLabel',wraplength=215,justify='left'); self.example.pack(anchor='w',pady=(12,6),fill='x')
+        self.example=ttk.Label(detail,text='',style='Experience.ComposerMuted.TLabel',wraplength=215,justify='left'); self.example.pack(anchor='w',pady=(12,6),fill='x')
         self.toggle=ttk.Button(detail,text='Ativar')
         self.launch=ttk.Button(detail,text='Abrir',style='Experience.Primary.TButton')
         self.favorite_button=ttk.Button(detail,text='Adicionar aos favoritos')

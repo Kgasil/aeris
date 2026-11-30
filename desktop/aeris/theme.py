@@ -6,7 +6,7 @@ import sys
 
 PALETTES = {
     'Claro': dict(air='#F5F7F6', soft='#E8EEEA', natural='#8FC7A3', forest='#30694F', deep='#203D30', muted='#BCCBC2', secondary='#476553', focus='#30694F', field='#FFFFFF', selected='#DCEFE3', select_text='#285640', primary='#285640', primary_hover='#397557', primary_text='#FFFFFF', sidebar='#193D30', sidebar_text='#E3F1E7', sidebar_muted='#A5D7B4', sidebar_hover='#37614E', nav_selected='#DCEFE3', nav_text='#193D30', success='#286446', info='#245D8C', warning='#805500', danger='#A52E36'),
-    'Escuro': dict(air='#101A15', soft='#23382C', natural='#8FC7A3', forest='#A5D7B4', deep='#E3F1E7', muted='#456453', secondary='#B4CCBD', focus='#A5D7B4', field='#192D23', selected='#345641', select_text='#F0FAF3', primary='#8FC7A3', primary_hover='#A5D7B4', primary_text='#193D30', sidebar='#192D23', sidebar_text='#E3F1E7', sidebar_muted='#A5D7B4', sidebar_hover='#294D3A', nav_selected='#345641', nav_text='#F0FAF3', success='#A5D7B4', info='#9EC9F4', warning='#F2C56E', danger='#FFB4B7'),
+    'Escuro': dict(air='#101614', soft='#27332E', natural='#8FC7A3', forest='#A5D7B4', deep='#E3F1E7', muted='#52665C', secondary='#B4CCBD', focus='#A5D7B4', field='#1B2521', selected='#345641', select_text='#F0FAF3', primary='#8FC7A3', primary_hover='#A5D7B4', primary_text='#193D30', sidebar='#14201B', sidebar_text='#E3F1E7', sidebar_muted='#A5D7B4', sidebar_hover='#294D3A', nav_selected='#345641', nav_text='#F0FAF3', success='#A5D7B4', info='#9EC9F4', warning='#F2C56E', danger='#FFB4B7'),
 }
 
 SPACE = (4, 8, 12, 16, 24, 32)
@@ -108,6 +108,17 @@ def configure(root, name):
 
 def configure_experience(style,p):
     """Workspace styles also follow the global theme."""
+    style.configure('Experience.Hero.TLabel',background=p['air'],foreground=p['deep'],font=(FONT,23,'bold'))
+    style.configure('Experience.ComposerMuted.TLabel',background=p['field'],foreground=p['secondary'],font=TYPE['body'])
+    style.configure('Experience.Stop.TButton',foreground=p['danger'],background=p['field'],padding=(9,5),borderwidth=1)
+    style.map('Experience.Stop.TButton',foreground=[('disabled',p['secondary']),('!disabled',p['danger'])],background=[('disabled',p['air']),('active',p['soft']),('!disabled',p['field'])],focuscolor=[('focus',p['focus'])])
+    style.configure('Experience.Step.TLabel',background=p['field'],foreground=p['secondary'],padding=(5,5),font=(FONT,9))
+    style.configure('Experience.CurrentStep.TLabel',background=p['selected'],foreground=p['select_text'],padding=(5,5),font=(FONT,9,'bold'))
+    style.configure('Experience.Model.TLabel',background=p['field'],foreground=p['forest'],font=(FONT,10,'bold'))
+    style.configure('Experience.Quiet.TButton',background=p['field'],foreground=p['deep'],padding=(9,5),borderwidth=0)
+    style.map('Experience.Quiet.TButton',background=[('active',p['selected'])],focuscolor=[('focus',p['focus'])])
+    style.configure('Experience.Launch.TButton',background=p['field'],foreground=p['deep'],padding=(9,5),anchor='center',justify='center',font=(FONT,10),borderwidth=1)
+    style.map('Experience.Launch.TButton',background=[('active',p['selected'])],bordercolor=[('focus',p['focus'])],focuscolor=[('focus',p['focus'])])
     style.configure('Experience.Goal.TRadiobutton',padding=(8,5),font=('Segoe UI',10))
     style.configure('Experience.Title.TLabel',font=('Segoe UI',21,'bold'))
     style.configure('TNotebook.Tab',padding=(12,8),font=('Segoe UI',10))
