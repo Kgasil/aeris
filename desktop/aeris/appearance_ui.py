@@ -24,6 +24,8 @@ class AppearanceWindow:
         ttk.Button(buttons,text='Restaurar padrões',command=self.reset).pack(side='left')
         ttk.Button(buttons,text='Salvar',command=self.save,style='Aeris.Primary.TButton').pack(side='right')
         ttk.Button(buttons,text='Cancelar',command=self.close).pack(side='right',padx=6)
+        if hasattr(hub,'open_lifecycle'):
+            ttk.Button(shell,text='Configuração da IA, voz e desinstalação',command=hub.open_lifecycle).pack(fill='x',pady=(0,8))
         tabs=ttk.Notebook(shell); tabs.pack(fill='both',expand=True); tabs.enable_traversal()
         general=ttk.Frame(tabs); favorites=ttk.Frame(tabs)
         tabs.add(general,text='Aparência'); tabs.add(favorites,text='Favoritos')
