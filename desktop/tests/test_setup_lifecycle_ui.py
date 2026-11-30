@@ -54,7 +54,7 @@ class M02UITests(unittest.TestCase):
                 self.assertTrue(ui.setup_bar.winfo_manager())
                 self.assertFalse(ui.activity_progress.winfo_manager())
                 ui.stop();self.spin(lambda:not ui.busy)
-                self.assertIn("cancelado",ui.ready_state.get().lower())
+                self.assertEqual("Configuração cancelada.",ui.ready_state.get())
             finally:release.set()
 
 if __name__=="__main__":unittest.main()
