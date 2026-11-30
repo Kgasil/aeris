@@ -17,6 +17,7 @@ import threading
 import time
 
 from aeris.safe_input import bounded_read, strict_json
+from aeris.setup_lifecycle import Inventory, safe_private_path
 
 MODELS = {'qwen2.5:1.5b': 3, 'qwen2.5vl:3b': 6}  # minimum free GiB for model store
 DEFAULT_PORT = 11434
@@ -146,6 +147,7 @@ def runtime_env(model_dir):
 
 class ManagedRuntime:
     def __init__(self, settings_path):
+        self.inventory = Inventory(settings_path)
         self.root = Path(settings_path).parent / 'local-ai'
         self.choice = self.root / 'choice.json'
         self.models = self.root / 'models'
@@ -189,11 +191,16 @@ class ManagedRuntime:
             raise OSError('Pasta local do Windows indisponível.')
         check_cancel(cancel)
         progress(('check','Verificando instalação e espaço disponível…',None,None))
+        safe_private_path(self.root)
+        new_store=not self.root.exists()
         self.models.mkdir(parents=True, exist_ok=True)
+        if new_store: self.inventory.record('private-models','exclusive')
         env = runtime_env(self.models)
         exe = installed_executable(local)
         if download and shutil.disk_usage(self.models).free < MODELS[model]*1024**3:
             raise OSError('Espaço insuficiente. Libere espaço ou escolha o modo leve.')
+        if exe is not None and 'ollama' not in self.inventory.read():
+            self.inventory.record('ollama','preexisting')
         if exe is None:
             if not download:
                 raise OSError('Ollama não encontrado. Clique Preparar IA para reinstalar.')
@@ -201,13 +208,16 @@ class ManagedRuntime:
             if not winget.is_file():
                 raise OSError('Windows Package Manager indisponível. Abra a fonte oficial do Ollama ou instale o App Installer pela Microsoft Store.')
             progress(('install','Instalando Ollama pelo WinGet · percentual não informado.',None,None))
+            self.inventory.record('ollama','requested')
             wait_command([winget,'install','--id','Ollama.Ollama','--exact','--source','winget',
                           '--scope','user','--silent','--disable-interactivity',
                           '--accept-source-agreements','--accept-package-agreements'],
                          env,cancel,1800)
             exe = installed_executable(local)
             if exe is None:
+                self.inventory.record('ollama','incomplete')
                 raise OSError('Instalação não localizada. Confira o Ollama e tente novamente.')
+            self.inventory.record('ollama','confirmed')
         check_cancel(cancel)
         select_managed()  # Fail closed on the managed endpoint, never fall back to the other server.
         try:
@@ -242,7 +252,7 @@ class ManagedRuntime:
                 from aeris.companion import chat
                 progress(('test','Testando: '+TEST_PROMPT,None,None))
                 started=time.monotonic()
-                answer=test_model_response(model,chat_fn=chat)
+                answer=test_model_response(model,chat_fn=lambda m,h,t:chat(m,h,t,on_chunk=lambda _:None,cancel=cancel))
                 progress(('test',f'Resposta em {time.monotonic()-started:.1f}s: '+answer[:240],None,None))
                 check_cancel(cancel)
                 save_choice(self.choice,model)
