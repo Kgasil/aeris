@@ -3,7 +3,6 @@
 Design tokens from the approved private concept (no prototype code or user data).
 Use only via the explicit source review entry point until accepted.
 """
-from dataclasses import replace
 import tkinter as tk
 from tkinter import ttk, messagebox
 from aeris.experience import ExperienceHub
@@ -152,6 +151,7 @@ class RedesignHub(ExperienceHub):
         top=ttk.Frame(self.home,style="R3.Main.TFrame",padding=(18,8))
         top.pack(fill="x")
         ttk.Label(top,text="Espaço de trabalho",style="R3.Muted.TLabel").pack(side="left")
+        ttk.Label(top,textvariable=self.rail_hint,style="R3.Muted.TLabel").pack(side="left",padx=14)
         ttk.Button(top,text="Alternar tema",command=self.toggle_theme,style="R3.Quiet.TButton").pack(side="right")
         self.home_canvas=tk.Canvas(self.home,highlightthickness=0,borderwidth=0,takefocus=True)
         self.home_canvas._aeris_scroll=True
@@ -187,8 +187,11 @@ class RedesignHub(ExperienceHub):
         self.tiles=ttk.Frame(self.home_body,style="R3.Main.TFrame")
         self.tiles.grid(row=4,column=0,sticky="ew",padx=3)
         self.tile_cards=[]
+        self.tile_icons=[]
         for kind,title,detail,route in TILES:
             card=ttk.Frame(self.tiles,style="R3.Card.TFrame",padding=12)
+            icon=ttk.Label(card,style="R3.CardAccent.TLabel")
+            icon.pack(anchor="w",pady=(0,5));self.tile_icons.append((icon,kind))
             ttk.Label(card,text=title,style="R3.CardTitle.TLabel",wraplength=185).pack(anchor="w",pady=(0,5))
             ttk.Label(card,text=detail,style="R3.CardMuted.TLabel",wraplength=185,justify="left").pack(anchor="w",fill="x",expand=True)
             ttk.Button(card,text="Explorar  →",command=lambda r=route:self.dispatch(r),style="R3.Quiet.TButton").pack(anchor="w",pady=(8,0))
@@ -264,13 +267,24 @@ class RedesignHub(ExperienceHub):
             image=icon_image(self.root,kind,ink);self._icons[route]=image
             button.configure(image=image,compound="left",text="" if compact else "  "+label,
                 style=("R3.RailActive" if active else "R3.Rail")+".TButton" if compact else ("R3.Active" if active else "R3.Nav")+".TButton")
-            # Keep the accessible text in a focus/hover tooltip even when icon-only.
-            button.bind("<FocusIn>",lambda e,l=label:self.root.title("Aeris · "+l),add=False)
+            # Visible hint for keyboard focus and hover, including icon-only rail.
+            button.bind("<FocusIn>",lambda e,l=label:self.rail_hint.set(l),add=False)
+            button.bind("<FocusOut>",lambda e:self.rail_hint.set(""),add=False)
+        for i,(widget,kind) in enumerate(self.tile_icons):
+            image=icon_image(self.root,kind,t["accent"]);self._icons["tile"+str(i)]=image
+            widget.configure(image=image)
         image=icon_image(self.root,"collapse",t["text"]);self._icons["collapse"]=image
         self.r3_toggle.configure(image=image,compound="left",text="" if compact else "  Recolher menu",style="R3.Rail.TButton" if compact else "R3.Nav.TButton")
     def toggle_sidebar(self):
         self.sidebar_compact=not self.sidebar_compact
         self.refresh_rail()
+    def clear_session(self):
+        if not super().clear_session(): return False
+        self.home_input.delete("1.0","end")
+        return True
+    def close(self):
+        if self.home_input.get("1.0","end-1c").strip() and not messagebox.askyesno("Encerrar Aeris?","O rascunho da tela inicial ainda não foi enviado. Encerrar?",parent=self.root): return
+        super().close()
     def apply_appearance(self):
         super().apply_appearance()
         if self._r3_ready:
