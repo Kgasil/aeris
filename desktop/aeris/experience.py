@@ -17,6 +17,7 @@ from aeris.vision_session import VisionSession, INTERVAL_MS, MAX_SECONDS, MAX_FR
 from aeris.visual_question import VisualQuestion
 from aeris.ready import inspect_environment, model_selection, check_model, test_model_response, TEST_PROMPT
 from aeris.ai_setup import ManagedRuntime, load_choice, reset_endpoint
+from aeris.setup_lifecycle import SetupProgress
 from aeris.catalog_index import CatalogIndex
 from aeris.polish import compact_workspace
 from aeris.theme import wind_mark, polish_tool_window
@@ -380,7 +381,7 @@ class Conversation(CompanionWindow):
     def begin_ai_setup(self,model,*,download):
         if not self.idle(): return
         cancel=threading.Event(); self.setup_progress=queue.Queue(); progress=self.setup_progress; runtime=self.ai_runtime
-        self.setup_result=''
+        self.setup_result=''; self.setup_tracker=SetupProgress()
         job=self.job+1; results=self.results
         def work():
             try: return (job,True,runtime.prepare(model,cancel,progress.put,download=download))
@@ -393,8 +394,9 @@ class Conversation(CompanionWindow):
         self.setup_cancel=cancel; self.busy=True; self.cap=COMPANION_CHAT
         self.kind='ai_setup' if download else 'ai_restore'; self.job=job
         self.ready_state.set('Preparando IA local…'); self.status.set('Preparando IA local…')
-        if not self.ai_open and download: self.toggle_ai_settings()
-        self.setup_phase.set('Verificando requisitos…'); self.setup_detail.pack(fill='x',pady=(6,2)); self.setup_bar.pack(fill='x',pady=(0,4)); self.setup_bar.configure(mode='indeterminate'); self.setup_bar.start(14)
+        if not self.ai_open: self.toggle_ai_settings()
+        self.setup_tracker.event('check','Verificando requisitos…')
+        self.setup_phase.set(self.setup_tracker.label()); self.setup_detail.pack(fill='x',pady=(6,2)); self.setup_bar.pack(fill='x',pady=(0,4)); self.setup_bar.stop(); self.setup_bar.configure(mode='determinate',maximum=len(self.setup_tracker.phases),value=0)
         self.refresh(); self.schedule_poll()
     def idle(self):
         return not (self.closed or self.busy or self.voice.active or self.vision.active or self.meeting_active or self.capture_timer is not None)
@@ -637,10 +639,11 @@ class Conversation(CompanionWindow):
         elif self.busy or self.capture_timer is not None: mode='Operação local em andamento'
         else: mode='Pronto · microfone e tela desligados'
         self.mode_status.set(mode)
-        if self.busy and not self.progress_running:
+        show_global_progress=self.busy and self.kind not in ('ai_setup','ai_restore')
+        if show_global_progress and not self.progress_running:
             self.activity_progress.pack(fill='x',pady=(0,8),before=self.panes)
             self.activity_progress.start(14); self.progress_running=True
-        elif not self.busy and self.progress_running:
+        elif not show_global_progress and self.progress_running:
             self.activity_progress.stop(); self.activity_progress.pack_forget(); self.progress_running=False
         self.global_stop.configure(state='disabled' if free else 'normal')
         self.model_entry.configure(state='normal' if free else 'disabled')
@@ -1305,25 +1308,23 @@ class Conversation(CompanionWindow):
             try:
                 while True:
                     stage,msg,completed,total=self.setup_progress.get_nowait()
-                    self.setup_phase.set(msg); self.status.set(msg)
+                    self.status.set(msg)
                     if stage=='test' and msg.startswith('Resposta em '): self.setup_result=msg
-                    if total is not None:
-                        self.setup_bar.stop(); self.setup_bar.configure(mode='determinate',maximum=total,value=completed)
-                        self.setup_phase.set(f'{msg} · {completed/1048576:.1f}/{total/1048576:.1f} MiB · {completed/total:.0%} desta camada')
-                    elif str(self.setup_bar.cget('mode'))!='indeterminate':
-                        self.setup_bar.configure(mode='indeterminate',maximum=100,value=0); self.setup_bar.start(14)
+                    self.setup_bar.configure(value=self.setup_tracker.event(stage,msg,completed,total))
             except queue.Empty: pass
+            self.setup_phase.set(self.setup_tracker.label() if not self.setup_cancel.is_set() else 'Cancelamento solicitado · aguardando encerramento da operação local.')
             try: job,ok,result=self.results.get_nowait()
             except queue.Empty: self.schedule_poll(); return
             self.busy=False; self.process=None; self.setup_cancel=None
-            self.setup_bar.stop(); self.setup_bar.pack_forget(); self.setup_detail.pack_forget()
+            self.setup_bar.stop()
             if job==self.job and ok:
+                self.setup_tracker.finish(); self.setup_bar.configure(value=len(self.setup_tracker.phases)); self.setup_phase.set('Preparação concluída · servidor e modelo confirmados.')
                 self.model_entry.configure(values=(result,)); self.model.set(result)
                 self.ready_state.set(('IA local pronta. '+self.setup_result+' · Visão e voz exigem teste separado.') if self.kind=='ai_setup' else 'Servidor e modelo restaurados. Execute Testar IA para verificar a inferência.')
                 self.status.set('IA local pronta para conversar.')
             elif job==self.job:
-                self.ready_state.set(str(result)); self.status.set('Configuração não concluída.');
-            else: self.ready_state.set('Configuração cancelada.')
+                self.ready_state.set(str(result)); self.status.set('Configuração não concluída.'); self.setup_phase.set('Não concluído. Revise o diagnóstico e clique Preparar IA para tentar novamente.')
+            else: self.ready_state.set('Configuração cancelada.'); self.setup_phase.set('Cancelado. Arquivos já instalados ou baixados podem permanecer; tente novamente.')
             self.refresh(); return
         if self.kind in ('voice_listen','voice_dictation','panel_listen','meeting_mic'): self.drain_voice_feedback()
         if self.kind not in ('screen','vision','meeting','models','route','voice_listen','voice_dictation','voice_chat','voice_speak','monitor_screen','minutes','visual_question','ready_test','panel_listen','panel_analysis','panel_speak','meeting_mic'): return super().poll()
