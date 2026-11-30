@@ -1,12 +1,11 @@
 """Bounded feedback from the local Windows recognizer; no audio files."""
-import os
-from pathlib import Path
 import queue
 import subprocess
 import threading
 import time
 from aeris.safe_input import strict_json
 from aeris.companion import validate_message
+from aeris.setup_lifecycle import LOCALES, powershell
 
 LISTEN_SCRIPT=r'''
 $ErrorActionPreference='Stop'
@@ -18,10 +17,10 @@ function Emit($kind,$value) {
 $r=$null
 try {
     Add-Type -AssemblyName System.Speech
-    $info=[System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers() | Where-Object {$_.Culture.Name -eq 'pt-BR'} | Select-Object -First 1
+    $info=[System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers() | Where-Object {$_.Culture.Name -eq '__AERIS_SPEECH_LOCALE__'} | Select-Object -First 1
     if (-not $info) { Emit 'error' 'recognizer'; exit 2 }
     $r=New-Object System.Speech.Recognition.SpeechRecognitionEngine($info)
-    $r.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar))
+    try { $r.LoadGrammar((New-Object System.Speech.Recognition.DictationGrammar)) } catch { Emit 'error' 'dictation'; exit 8 }
     try { $r.SetInputToDefaultAudioDevice() } catch { Emit 'error' 'device'; exit 3 }
     $r.InitialSilenceTimeout=[TimeSpan]::FromSeconds(12)
     $r.EndSilenceTimeout=[TimeSpan]::FromSeconds(1.3)
@@ -64,7 +63,8 @@ finally {
 }
 '''
 ERRORS={
-    'recognizer':'Reconhecedor pt-BR não instalado. Confira os recursos de fala do Windows.',
+    'recognizer':'Reconhecedor do idioma escolhido ausente. Confira os recursos de fala do Windows ou use o campo de texto.',
+    'dictation':'O reconhecedor do idioma escolhido não abriu o modo ditado. Confira os recursos de fala do Windows ou use o campo de texto.',
     'device':'Não foi possível abrir o microfone padrão. Confira o dispositivo e as permissões do Windows.',
     'silence':'Nenhuma fala reconhecida. Confira o nível de entrada ou tente novamente.',
     'timeout':'Tempo de escuta encerrado. Inicie outra pergunta.',
@@ -83,12 +83,13 @@ def parse_event(raw):
     raise ValueError('Evento de voz inválido.')
 
 
-def feedback_process():
-    if os.name!='nt': raise OSError('Reconhecimento de voz disponível somente no Windows.')
-    exe=Path(os.environ.get('SystemRoot',r'C:\Windows'))/'System32'/'WindowsPowerShell'/'v1.0'/'powershell.exe'
-    return subprocess.Popen([str(exe),'-NoLogo','-NoProfile','-NonInteractive','-Command',LISTEN_SCRIPT],
+def feedback_process(locale='pt-BR'):
+    if not isinstance(locale,str) or locale not in LOCALES:
+        raise ValueError('Idioma de voz inválido.')
+    script=LISTEN_SCRIPT.replace('__AERIS_SPEECH_LOCALE__',locale)
+    return subprocess.Popen([powershell(),'-NoLogo','-NoProfile','-NonInteractive','-Command',script],
         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
-        encoding='utf-8',errors='strict',creationflags=subprocess.CREATE_NO_WINDOW)
+        encoding='utf-8',errors='strict',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
 
 
 def listen_with_feedback(process,publish):

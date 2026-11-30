@@ -1,0 +1,23 @@
+# M04 — Voz e áudio
+
+Estado em 30/11/2026: incremento de código-fonte e validação parcial do Windows. Ditado físico, reprodução audível e roteamento por dispositivo ainda precisam de homologação.
+
+## Implementação
+
+- A conversa oferece escolha de idioma para ditado e leitura em PT-BR, EN-US e ES-ES, volume da leitura e diagnóstico manual dos recursos de fala instalados. A escolha vale para a sessão. A captura e a reprodução exigem as permissões já existentes.
+- O diagnóstico consulta o Windows Core Audio para listar entradas e saídas ativas e marcar os padrões de uso geral. Os identificadores internos são usados apenas para distinguir dispositivos com nomes iguais. Dados de dispositivo ficam na janela, sem persistência. As configurações de som do Windows podem ser abertas pelo usuário para trocar os padrões e o diagnóstico pode ser atualizado depois.
+- O motor System.Speech mantém captação e reprodução no dispositivo padrão do Windows. A lista mostra um retrato pontual, sem eventos automáticos de reconexão, escolha de endpoint por operação ou garantias de que o padrão de comunicação seja igual ao de uso geral. O diagnóstico não abre fluxos de áudio. A falta do reconhecedor ou da voz exata orienta para diagnóstico ou texto.
+
+## Evidências
+
+- Windows x64 build 26200, Python 3.13.5. Core Audio retornou duas entradas e três saídas ativas, com exatamente um padrão de uso geral por direção. Nomes e identificadores omitidos do registro. Nenhuma captação ou reprodução foi realizada.
+- A consulta read-only de System.Speech informou ausência dos três reconhecedores. PT-BR e EN-US tinham síntese disponível. ES-ES não tinha síntese. Uma variante da execução com saída nula sintetizou frases fictícias em PT-BR e EN-US e retornou código 9 para ES-ES, conforme esperado.
+- Quatro scripts passaram na análise sintática nativa do PowerShell, sem execução nessa checagem. `test_voice*.py` aprovou 17/17 em Windows. `test_audio_endpoints.py` aprovou 6/6, incluindo enumeração nativa e diagnóstico visual com os dados sintéticos de entrada, saída e padrão.
+- Na cópia isolada da integração, os três novos casos Experience passaram, cobrindo autorização, propagação de idioma e volume e parada quando o worker não pode iniciar. O caso prévio de painel de tela oscilou uma vez sob a suíte completa ao cancelar um timer ausente. Passou em nova execução isolada sem mudança de código. O primeiro ciclo completo antes do teste adicional tinha aprovado 24/24.
+- A revisão de janela nativa encontrou corte dos botões a 500 px de altura. A largura e altura mínimas foram ajustadas e o controle de volume passou a usar o tema do Desktop. Na captura, os nomes dos dispositivos e o diagnóstico são simulados. [Configuração de voz e áudio](../integration-evidence/redesign3-m04/m04-voz-audio-simulado.png)
+- A suíte focal final no Windows cliente descobriu 68 testes. Passaram 67 e um foi ignorado por indisponibilidade de privilégio para criar links simbólicos. Inclui experiência, shell, voz, endpoints e regressão do fluxo M02.
+
+## Pendências e reversão
+
+- Teste com microfone e fones reais após confirmar reconhecedores no Windows cliente. Validar reconexão e mudança de padrão durante a sessão, volumes e reprodução audível, interrupção entre fases, alternativas locais de reconhecimento se o Windows continuar sem reconhecedor.
+- Reverter em conjunto o encaixe em Experience, a janela de preferências e o diagnóstico de endpoints. A implementação usa apenas preferências de sessão e APIs de leitura do Windows.

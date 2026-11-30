@@ -6,11 +6,11 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import tkinter as tk
 from aeris.experience import ExperienceHub,NAMES
 from aeris.settings import Settings
-from aeris.permissions import COMPANION_SCREEN,COMPANION_MIC,COMPANION_CHAT,COPILOT_RUN
+from aeris.permissions import COMPANION_SCREEN,COMPANION_MIC,COMPANION_CHAT,COMPANION_SPEAK,COPILOT_RUN
 from aeris.screen_context import validate_png,describe_screen,installed_models
 from aeris.experience_help import HELP
 
@@ -111,6 +111,42 @@ class ExperienceTests(unittest.TestCase):
             self.assertTrue(self.ui.authorize(COMPANION_MIC,'Teste fictício'))
         self.h.permissions.revoke_all()
         self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
+
+    def test_voice_choice_changes_only_session_and_capture_still_requires_permission(self):
+        with patch('aeris.experience.open_voice_settings',side_effect=lambda _,locale,volume,apply:apply('en-US',47)):
+            self.ui.show_voice_settings()
+        self.assertEqual((self.ui.voice_locale,self.ui.voice_volume),('en-US',47))
+        with patch('aeris.experience.feedback_process') as capture,patch.object(self.ui,'start',return_value=True):
+            self.ui.start_voice_capture('voice_dictation')
+            capture.assert_not_called()
+            self.h.permissions.set(COMPANION_MIC,True)
+            self.ui.start_voice_capture('voice_dictation')
+            capture.assert_called_once_with('en-US')
+            self.ui.process=None
+
+    def test_voice_capture_closes_process_if_worker_refuses_lease(self):
+        self.h.permissions.set(COMPANION_MIC,True)
+        with patch('aeris.experience.feedback_process') as capture,patch.object(self.ui,'start',return_value=False):
+            self.ui.start_voice_capture('voice_dictation')
+            capture.return_value.kill.assert_called_once_with()
+            capture.return_value.stdout.close.assert_called_once_with()
+            self.assertIsNone(self.ui.process)
+
+    def test_voice_playback_checks_permission_and_sends_session_locale_and_volume(self):
+        self.ui.voice_locale='es-ES'; self.ui.voice_volume=30
+        process=Mock()
+        with patch('aeris.experience.start_voice_output',return_value=process) as output, \
+             patch('aeris.experience.speak_response') as playback, \
+             patch.object(self.ui,'start',side_effect=lambda cap,work,kind:work() is None) as start:
+            self.assertFalse(self.ui.start_playback('Texto fictício',kind='response_speak'))
+            output.assert_not_called()
+            self.h.permissions.set(COMPANION_SPEAK,True)
+            self.assertTrue(self.ui.start_playback('Texto fictício',kind='response_speak'))
+            self.assertIs(playback.call_args.args[0],process)
+            payload=playback.call_args.args[1]
+            self.assertEqual((payload['locale'],payload['volume'],payload['text']),('es-ES',30,'Texto fictício'))
+            self.assertEqual(start.call_args.args[0],COMPANION_SPEAK)
+            self.ui.process=None
 
     def test_microphone_feedback_requires_current_authorized_capture(self):
         self.h.permissions.set(COMPANION_MIC,True)
@@ -352,7 +388,7 @@ class ExperienceTests(unittest.TestCase):
         self.assertEqual(self.ui.meeting_text.get('1.0','end-1c'),'')
 
     def test_meeting_requires_consent_and_stop_discards_late_result(self):
-        with patch('aeris.experience.ask_permission',return_value=False),patch('aeris.experience.ask_confirmation',return_value=False),patch('aeris.experience.messagebox.askyesno',return_value=False),patch('aeris.experience.speech_process') as mic:
+        with patch('aeris.experience.ask_permission',return_value=False),patch('aeris.experience.ask_confirmation',return_value=False),patch('aeris.experience.messagebox.askyesno',return_value=False),patch('aeris.experience.feedback_process') as mic:
             self.ui.start_meeting(); mic.assert_not_called()
         self.h.permissions.set(COMPANION_MIC,True)
         self.ui.meeting_active=True; self.ui.busy=True; self.ui.kind='meeting'; self.ui.cap=COMPANION_MIC

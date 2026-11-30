@@ -1,10 +1,12 @@
 import json
 import os
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from dataclasses import asdict
-from aeris.voice import speech_payload, parse_voices, serialize, start_process
+from unittest.mock import Mock
+from aeris.voice import companion_payload, parse_voices, serialize, speak_response, speech_payload, start_process
 from aeris.permissions import Permissions, PLAY_VOICE
 from aeris.settings import Settings, Appearance, FLAGS
 
@@ -17,6 +19,26 @@ class VoiceTests(unittest.TestCase):
     def test_invalid(self):
         for args in [('',),('x'*4001,),('a\0b',),('a','',6,80),('a','',True,80),('a','',0,101),('a','x'*257)]:
             with self.subTest(args=args), self.assertRaises(ValueError): speech_payload(*args)
+    def test_companion_payload_selects_exact_locale_and_volume(self):
+        for locale,volume in (('pt-BR',0),('en-US',37),('es-ES',100)):
+            with self.subTest(locale=locale):
+                payload=companion_payload('Olá',locale,volume)
+                self.assertEqual(payload,dict(action='speak',text='Olá',voice='',rate=0,volume=volume,locale=locale))
+        for locale,volume in (('pt-PT',80),('en-US',True),('es-ES',101),(None,0)):
+            with self.subTest(locale=locale,volume=volume),self.assertRaises(ValueError):
+                companion_payload('Olá',locale,volume)
+    def test_companion_playback_distinguishes_missing_voice_and_timeout(self):
+        payload=companion_payload('Olá','pt-BR',80)
+        for code,message in ((9,'idioma escolhido'),(1,'dispositivo padrão')):
+            with self.subTest(code=code):
+                process=Mock(returncode=code)
+                with self.assertRaisesRegex(OSError,message): speak_response(process,payload)
+                process.communicate.assert_called_once_with(serialize(payload),timeout=90)
+        process=Mock()
+        process.communicate.side_effect=[subprocess.TimeoutExpired('speech',90),('',None)]
+        with self.assertRaisesRegex(OSError,'Tempo de reprodução'): speak_response(process,payload)
+        process.kill.assert_called_once_with()
+        self.assertEqual(process.communicate.call_count,2)
     def test_voices(self):
         self.assertEqual(parse_voices('["A","B","A"]'),('A','B'))
         for value in ['{}','[1]','[""]']:

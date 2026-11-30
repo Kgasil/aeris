@@ -1,0 +1,76 @@
+import os
+import tkinter as tk
+from tkinter import ttk
+import unittest
+from unittest.mock import patch
+
+from aeris.audio_endpoints import AudioEndpoint, AudioEndpoints, _display_entries, enumerate_endpoints
+from aeris.voice_settings_ui import open_voice_settings
+
+
+class AudioEndpointsTests(unittest.TestCase):
+    def test_matching_defaults_by_identity_instead_of_duplicate_labels(self):
+        rows=(('device-first','Mesmo nome'),('device-second','Mesmo nome'),('other','Outro'))
+        self.assertEqual(_display_entries(rows,'device-second'),(
+            AudioEndpoint('Mesmo nome',True),AudioEndpoint('Mesmo nome',False),AudioEndpoint('Outro',False),
+        ))
+
+    def test_missing_default_does_not_mark_a_different_device(self):
+        self.assertEqual(_display_entries((('id','\n\0'),),'gone'),(AudioEndpoint('Dispositivo sem nome',False),))
+        self.assertEqual(_display_entries((),None),())
+
+    def test_hardware_label_is_bounded_and_plain_text(self):
+        result=_display_entries((('id','USB\rÁudio\n'+'x'*250),),None)[0]
+        self.assertEqual(len(result.name),198)
+        self.assertTrue(result.name.startswith('USB Áudio '))
+        self.assertTrue(result.name.endswith('…'))
+
+    def test_non_windows_has_an_explicit_error(self):
+        with patch('aeris.audio_endpoints.os.name','posix'),self.assertRaisesRegex(OSError,'Windows'):
+            enumerate_endpoints()
+
+    @unittest.skipUnless(os.name=='nt','Requer Windows Core Audio')
+    def test_native_enumeration_never_requires_audio_capture(self):
+        snapshot=enumerate_endpoints()
+        self.assertIsInstance(snapshot,AudioEndpoints)
+        for group in (snapshot.inputs,snapshot.outputs):
+            self.assertTrue(all(entry.name for entry in group))
+            self.assertLessEqual(sum(entry.is_default for entry in group),1)
+
+    def test_refresh_display_lists_input_output_and_default_without_changing_settings(self):
+        root=tk.Tk()
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        applied=[]
+        synthetic=AudioEndpoints(inputs=(AudioEndpoint('Microfone fictício',True),),
+                                 outputs=(AudioEndpoint('Saída fictícia',False),))
+
+        class InlineThread:
+            def __init__(self,*,target,daemon):
+                self.target=target
+
+            def start(self):
+                self.target()
+
+        def descendants(widget):
+            for child in widget.winfo_children():
+                yield child
+                yield from descendants(child)
+
+        with patch('aeris.voice_settings_ui.enumerate_endpoints',return_value=synthetic) as query, \
+             patch('aeris.voice_settings_ui.probe_speech',return_value={'pt-BR':(True,False),'en-US':(True,True),'es-ES':(False,False)}), \
+             patch('aeris.voice_settings_ui.threading.Thread',InlineThread):
+            window=open_voice_settings(root,'pt-BR',80,lambda *args:applied.append(args))
+            controls=tuple(descendants(window))
+            table=next(widget for widget in controls if isinstance(widget,ttk.Treeview))
+            refresh=next(widget for widget in controls if isinstance(widget,ttk.Button) and widget.cget('text')=='Atualizar diagnóstico')
+            self.assertEqual(table.get_children(),())
+            refresh.invoke()
+            query.assert_called_once_with()
+            rows=[table.item(item,'values') for item in table.get_children()]
+            self.assertEqual(rows,[('Entrada','Microfone fictício','Sim'),('Saída','Saída fictícia','')])
+            self.assertEqual(applied,[])
+
+
+if __name__=='__main__':
+    unittest.main()
