@@ -113,7 +113,7 @@ class ExperienceTests(unittest.TestCase):
         self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
 
     def test_voice_choice_changes_only_session_and_capture_still_requires_permission(self):
-        with patch('aeris.experience.open_voice_settings',side_effect=lambda _,locale,volume,apply:apply('en-US',47)):
+        with patch('aeris.experience.open_voice_settings',side_effect=lambda _,locale,volume,apply,**options:apply('en-US',47)):
             self.ui.show_voice_settings()
         self.assertEqual((self.ui.voice_locale,self.ui.voice_volume),('en-US',47))
         with patch('aeris.experience.feedback_process') as capture,patch.object(self.ui,'start',return_value=True):
@@ -147,6 +147,31 @@ class ExperienceTests(unittest.TestCase):
             self.assertEqual((payload['locale'],payload['volume'],payload['text']),('es-ES',30,'Texto fictício'))
             self.assertEqual(start.call_args.args[0],COMPANION_SPEAK)
             self.ui.process=None
+
+    def test_voice_output_preview_requires_permission_and_preserves_session_preferences(self):
+        feedback=Mock()
+        with patch.object(self.ui,'authorize',return_value=False),patch.object(self.ui,'start_playback') as playback:
+            self.ui.test_voice_output('en-US',33,feedback)
+            playback.assert_not_called()
+        with patch.object(self.ui,'authorize',return_value=True),patch.object(self.ui,'start_playback',return_value=True) as playback:
+            self.ui.test_voice_output('en-US',33,feedback)
+            playback.assert_called_once_with('This is an Aeris audio test.',kind='voice_test',locale='en-US',volume=33)
+        self.assertEqual((self.ui.voice_locale,self.ui.voice_volume),('pt-BR',80))
+        self.assertEqual(feedback.call_args.args[1],True)
+
+    def test_close_voice_test_kills_only_its_worker(self):
+        process=Mock()
+        self.ui.process=process
+        self.ui.busy=True
+        self.ui.kind='voice_test'
+        self.ui.voice_test_feedback=Mock()
+        start=self.ui.job
+        self.ui.stop_voice_test(closing=True)
+        process.kill.assert_called_once_with()
+        self.assertEqual(self.ui.job,start+1)
+        self.assertIsNone(self.ui.voice_test_feedback)
+        self.ui.process=None
+        self.ui.busy=False
 
     def test_microphone_feedback_requires_current_authorized_capture(self):
         self.h.permissions.set(COMPANION_MIC,True)

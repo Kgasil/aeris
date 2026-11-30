@@ -10,12 +10,12 @@ from aeris.audio_endpoints import enumerate_endpoints
 from aeris.setup_lifecycle import LOCALES, probe_speech
 
 
-def open_voice_settings(master, current_locale, current_volume, on_apply):
+def open_voice_settings(master, current_locale, current_volume, on_apply, *, on_test=None, on_stop=None):
     window=tk.Toplevel(master)
     window.title('Aeris · Voz e áudio')
     window.transient(master.winfo_toplevel())
-    window.geometry('465x610')
-    window.minsize(440, 600)
+    window.geometry('465x660' if on_test else '465x610')
+    window.minsize(440, 650 if on_test else 600)
     frame=ttk.Frame(window,padding=16)
     frame.pack(fill='both',expand=True)
 
@@ -59,6 +59,7 @@ def open_voice_settings(master, current_locale, current_volume, on_apply):
     footer.pack(fill='x',pady=(8,0))
     results=queue.Queue(maxsize=1)
     poll_id=None
+    testing=False
 
     def poll():
         nonlocal poll_id
@@ -113,8 +114,27 @@ def open_voice_settings(master, current_locale, current_volume, on_apply):
             note.set('Abra Configurações do Windows, Sistema, Som para trocar os dispositivos padrão.')
 
     def destroy(event):
-        if event.widget is window and poll_id is not None:
+        if event.widget is not window:
+            return
+        if poll_id is not None:
             window.after_cancel(poll_id)
+        if testing and on_stop is not None:
+            on_stop(closing=True)
+
+    def test_status(message, running):
+        nonlocal testing
+        testing=running
+        if window.winfo_exists():
+            preview_notice.set(message)
+            test_button.configure(text='Parar teste' if testing else 'Testar saída de áudio')
+            apply_button.configure(state='disabled' if testing else 'normal')
+
+    def test_output():
+        if testing:
+            if on_stop is not None:
+                on_stop()
+            return
+        on_test(tuple(LOCALES)[choice.current()],volume.get(),test_status)
 
     def apply():
         on_apply(tuple(LOCALES)[choice.current()],volume.get())
@@ -124,8 +144,14 @@ def open_voice_settings(master, current_locale, current_volume, on_apply):
     diagnostic.pack(side='left')
     if os.name=='nt':
         ttk.Button(actions,text='Som do Windows',command=sound_settings).pack(side='left',padx=5)
-    ttk.Button(footer,text='Aplicar',command=apply).pack(side='right')
+    apply_button=ttk.Button(footer,text='Aplicar',command=apply)
+    apply_button.pack(side='right')
     ttk.Button(footer,text='Cancelar',command=window.destroy).pack(side='right',padx=5)
+    if on_test is not None:
+        preview_notice=tk.StringVar(window,value='')
+        test_button=ttk.Button(footer,text='Testar saída de áudio',command=test_output)
+        test_button.pack(side='left')
+        ttk.Label(frame,textvariable=preview_notice,wraplength=390,justify='left').pack(fill='x')
     window.bind('<Escape>',lambda _:window.destroy())
     window.bind('<Destroy>',destroy,add='+')
     window.grab_set()

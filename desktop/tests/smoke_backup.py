@@ -10,7 +10,9 @@ def main():
     with TemporaryDirectory() as d:
         root=tk.Tk()
         try:
-            h=Hub(root,Settings(Path(d)/'settings.json')); h.toggle_tool('Backup'); h.open_tool('Backup'); root.update()
+            settings=Settings(Path(d)/'settings.json')
+            settings.set_appearance(Appearance(theme='Claro'))
+            h=Hub(root,settings); h.toggle_tool('Backup'); h.open_tool('Backup'); root.update()
             ui=h.backup_window; path=str(Path(d)/'copy.aerisbackup')
             assert str(ui.create_button.cget('state'))=='disabled'
             h.permissions.set(CREATE_BACKUP,True); h.permissions.set(RESTORE_BACKUP,True)

@@ -14,7 +14,7 @@ concurrency:
 jobs:
   windows-source-flows:
     runs-on: windows-2022
-    timeout-minutes: 26
+    timeout-minutes: 38
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -38,8 +38,14 @@ jobs:
               'lifecycle', 'spotlight_isolated', 'health', 'backup', 'bridge',
               'focus', 'workspace', 'checklist', 'reminder', 'routine',
               'vault', 'integration', 'timeline', 'ideas', 'bookmarks',
-              'autofill', 'clipboard', 'expand', 'convert', 'meeting',
-              'meeting_integration', 'privacy', 'protected_storage', 'autosave',
+              'autofill', 'clipboard', 'expand', 'convert',
+              'translate', 'voice', 'text', 'email', 'meeting',
+              'copilot', 'context', 'interview', 'debug',
+              'learn', 'research', 'flashcards', 'pronounce', 'accessibility',
+              'data', 'dashboard', 'report', 'calculator', 'decision',
+              'documents', 'organizer', 'drop', 'compare', 'lens',
+              'privacy', 'link', 'verify', 'permissions', 'metadata',
+              'meeting_integration', 'protected_storage', 'autosave',
           )
           invalid = ('Exception in Tkinter callback', 'invalid command name', 'Tcl_AsyncDelete')
           evidence = Path('../evidence')
@@ -51,7 +57,7 @@ jobs:
               try:
                   run = subprocess.run([sys.executable, '-m', f'tests.smoke_{case}'],
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                       timeout=55, env=environment)
+                                       timeout=38, env=environment)
                   log = run.stdout.decode('utf-8', errors='replace')
                   passed = run.returncode == 0 and not any(error in log for error in invalid)
                   result = 'passed' if passed else 'failed'

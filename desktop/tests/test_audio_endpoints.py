@@ -71,6 +71,34 @@ class AudioEndpointsTests(unittest.TestCase):
             self.assertEqual(rows,[('Entrada','Microfone fictício','Sim'),('Saída','Saída fictícia','')])
             self.assertEqual(applied,[])
 
+    def test_output_test_uses_draft_preferences_and_stops_when_window_closes(self):
+        root=tk.Tk()
+        self.addCleanup(root.destroy)
+        root.withdraw()
+        calls=[]
+        applied=[]
+
+        def test_output(locale,volume,feedback):
+            calls.append((locale,volume))
+            feedback('Teste simulado.',True)
+
+        window=open_voice_settings(root,'en-US',41,lambda *args:applied.append(args),
+                                   on_test=test_output,on_stop=lambda **options:calls.append(options))
+        footer=next(child for frame in window.winfo_children() for child in frame.winfo_children()
+                    if any(isinstance(widget,ttk.Button) and widget.cget('text')=='Testar saída de áudio'
+                           for widget in child.winfo_children()))
+        test_button=next(widget for widget in footer.winfo_children()
+                         if isinstance(widget,ttk.Button) and widget.cget('text')=='Testar saída de áudio')
+        apply_button=next(widget for widget in footer.winfo_children()
+                          if isinstance(widget,ttk.Button) and widget.cget('text')=='Aplicar')
+        test_button.invoke()
+        self.assertEqual(calls,[('en-US',41)])
+        self.assertEqual(test_button.cget('text'),'Parar teste')
+        self.assertEqual(str(apply_button.cget('state')),'disabled')
+        window.destroy()
+        self.assertEqual(calls[-1],{'closing':True})
+        self.assertEqual(applied,[])
+
 
 if __name__=='__main__':
     unittest.main()

@@ -22,3 +22,9 @@ Estado em 30/11/2026: incremento de código-fonte e validação parcial do Windo
 
 - Teste com microfone e fones reais após confirmar reconhecedores no Windows cliente. Validar reconexão e mudança de padrão durante a sessão, volumes e reprodução audível, interrupção entre fases, alternativas locais de reconhecimento se o Windows continuar sem reconhecedor.
 - Reverter em conjunto o encaixe em Experience, a janela de preferências e o diagnóstico de endpoints. A implementação usa apenas preferências de sessão e APIs de leitura do Windows.
+
+## Teste de saída de áudio
+
+- **Voz e áudio → Testar saída de áudio** pede a autorização de reprodução quando ainda não concedida. Usa o idioma e o volume que estão na janela e reproduz uma frase de exemplo pela saída padrão do Windows. Aplicar continua sendo uma ação separada. O teste pode ser interrompido pelo botão, pela revogação ou ao fechar a janela.
+- A consulta real de Windows cliente voltou a identificar duas entradas e três saídas. System.Speech informou vozes PT-BR e EN-US e ausência de voz ES-ES e dos três reconhecedores. Nenhum fluxo de microfone ou reprodução audível foi aberto na checagem.
+- Na regressão focal, os 54 testes passaram em Windows, incluindo garantia de autorização, parâmetros sem alterar as preferências, encerramento do processo e comportamento da janela com síntese simulada. A confirmação de que a frase é audível requer teste físico. A troca de dispositivo continua nas configurações do Windows. [Captura da janela](../integration-evidence/redesign3-m04/teste-saida-audio.png)

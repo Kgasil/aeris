@@ -101,6 +101,7 @@ class Conversation(CompanionWindow):
         self.stream_pending=None; self.stream_cancel=None; self.stream_chunks=queue.Queue(); self.stream_partial=''; self.stream_started=None; self.stream_first=None
         self.voice=VoiceSession(); self.voice_timer=None
         self.voice_locale='pt-BR'; self.voice_volume=80
+        self.voice_test_feedback=None
         self.voice_events=queue.Queue(); self.voice_capture_job=None; self.voice_capture_state='preparing'; self.voice_level=0; self.voice_partial=''; self.voice_cancel=None
         self.vision=VisionSession(); self.vision_timer=None; self.vision_expiry=None; self.vision_badge=None
         self.vision_phase='idle'; self.vision_pending=None; self.vision_answer=''; self.vision_message=''; self.screen_stamp=None
@@ -574,7 +575,36 @@ class Conversation(CompanionWindow):
                 self.voice_locale=locale; self.voice_volume=volume
                 self.status.set(f'Voz nesta sessão: {LOCALES[locale]} · volume {volume}%.')
 
-        open_voice_settings(self.window,self.voice_locale,self.voice_volume,apply)
+        open_voice_settings(self.window,self.voice_locale,self.voice_volume,apply,
+                            on_test=self.test_voice_output,on_stop=self.stop_voice_test)
+
+    def test_voice_output(self,locale,volume,feedback):
+        if not self.idle():
+            feedback('Conclua a atividade atual antes de testar a saída de áudio.',False)
+            return
+        phrase={'pt-BR':'Este é um teste de áudio do Aeris.',
+                'en-US':'This is an Aeris audio test.',
+                'es-ES':'Esta es una prueba de audio de Aeris.'}.get(locale)
+        if phrase is None or not self.authorize(COMPANION_SPEAK,'Reproduzir uma frase de teste na saída padrão do Windows?'):
+            return
+        if self.idle() and self.start_playback(phrase,kind='voice_test',locale=locale,volume=volume):
+            self.voice_test_feedback=feedback
+            feedback('Reproduzindo uma frase de teste na saída padrão do Windows.',True)
+        else:
+            feedback('Não foi possível iniciar. Confira a voz e a saída padrão do Windows.',False)
+
+    def stop_voice_test(self,*,closing=False):
+        if not self.closed and self.busy and self.kind=='voice_test' and self.voice_test_feedback is not None:
+            notify=self.voice_test_feedback
+            self.voice_test_feedback=None
+            if closing:
+                self.job+=1
+                if self.process is not None:
+                    try: self.process.kill()
+                    except OSError: pass
+            else:
+                super().stop()
+                notify('Teste de áudio interrompido.',False)
 
     def toggle_voice(self):
         if self.voice.active:
@@ -718,12 +748,13 @@ class Conversation(CompanionWindow):
         else:
             self.status.set('Voz indisponível. Confira Voz e áudio. A resposta continua no chat.')
 
-    def start_playback(self,text,*,kind):
+    def start_playback(self,text,*,kind,locale=None,volume=None):
         if self.busy or worker_for(self.hub).busy: return False
         process=None
         try:
             self.hub.permissions.require(COMPANION_SPEAK)
-            payload=companion_payload(text,self.voice_locale,self.voice_volume)
+            payload=companion_payload(text,self.voice_locale if locale is None else locale,
+                                      self.voice_volume if volume is None else volume)
             process=start_voice_output()
             self.process=process
 
@@ -773,6 +804,7 @@ class Conversation(CompanionWindow):
         elif self.busy and self.kind=='vision': mode='Tela · analisando captura'
         elif self.busy and self.kind in ('ai_setup','ai_restore'): mode='IA local · preparação em andamento; funções dependentes pausadas'
         elif self.busy and self.kind=='ready_test': mode='IA local · teste de resposta em andamento'
+        elif self.busy and self.kind=='voice_test': mode='Teste da saída de áudio · microfone desligado'
         elif self.busy and self.cap==COMPANION_CHAT: mode='IA local · processando; aguarde ou interrompa'
         elif self.busy or self.capture_timer is not None: mode='Operação local em andamento'
         else: mode='Pronto · microfone e tela desligados'
@@ -1517,7 +1549,7 @@ class Conversation(CompanionWindow):
             else: self.ready_state.set('Configuração cancelada.'); self.setup_phase.set('Cancelado. Arquivos já instalados ou baixados podem permanecer; tente novamente.')
             self.refresh(); return
         if self.kind in ('voice_listen','voice_dictation','panel_listen','meeting_mic'): self.drain_voice_feedback()
-        if self.kind not in ('screen','vision','meeting','models','route','voice_listen','voice_dictation','voice_chat','voice_speak','monitor_screen','minutes','visual_question','ready_test','response_speak','panel_listen','panel_analysis','panel_speak','meeting_mic','model_benchmark','model_remove'): return super().poll()
+        if self.kind not in ('screen','vision','meeting','models','route','voice_listen','voice_dictation','voice_chat','voice_speak','voice_test','monitor_screen','minutes','visual_question','ready_test','response_speak','panel_listen','panel_analysis','panel_speak','meeting_mic','model_benchmark','model_remove'): return super().poll()
         self.timer=None
         if self.closed: return
         try: job,ok,result=self.results.get_nowait()
@@ -1529,6 +1561,13 @@ class Conversation(CompanionWindow):
         if kind in ('voice_listen','voice_dictation','panel_listen','meeting_mic'): self.clear_voice_feedback()
         if kind in ('panel_listen','panel_analysis','panel_speak'):
             self.panel_result(kind,valid,ok,result)
+        elif kind=='voice_test':
+            notify,self.voice_test_feedback=self.voice_test_feedback,None
+            if notify is not None:
+                if not valid: message='Teste de áudio interrompido.'
+                elif ok and not result: message='Reprodução concluída. Confira se ouviu a frase na saída escolhida.'
+                else: message='Teste indisponível. Confira a voz do idioma escolhido e a saída padrão.'
+                notify(message,False)
         elif kind=='response_speak' and valid:
             message=(result or 'Reprodução concluída.') if ok else 'Voz indisponível. A resposta continua no chat.'
             self.status.set(message)
@@ -1659,6 +1698,7 @@ class Conversation(CompanionWindow):
     def destroyed(self,event):
         if event.widget is self.window:
             self.closed=True; self.meeting_active=False
+            self.voice_test_feedback=None
             if self.voice_cancel is not None: self.voice_cancel.set()
             if self.stream_cancel is not None: self.stream_cancel.set()
             self.stream_pending=None; self.stream_partial=''

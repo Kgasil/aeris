@@ -8,7 +8,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M01 | Fonte verificada | [Relatório](redesign-3-m01-evidence.md). Revisão visual, acessibilidade no cliente e viabilidade WebView pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
-| M04 | Fonte parcial com validação nativa de consulta | [Relatório](redesign-3-m04-evidence.md). A escolha de dispositivo por operação e a homologação física continuam pendentes. |
+| M04 | Diagnóstico nativo e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
 | M06 | Pergunta por texto e exportação revisada de atas em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, transcrição real e homologação completa dos dez fluxos continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote e guias em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
