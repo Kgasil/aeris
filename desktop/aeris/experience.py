@@ -913,8 +913,12 @@ class Conversation(CompanionWindow):
             self.external_window.permissions_changed()
         self.session.cancel(); self.action_input=None; self.preview.set('')
         if self.voice.active and not self.voice_allowed(): self.stop_voice('Conversa por voz encerrada: permissão revogada.')
-        if self.vision.active and ((self.vision_phase in ('listen','review','analysis') and not self.hub.permissions.allowed(COMPANION_MIC)) or (self.vision_phase in ('analysis','answer','speak') and not self.hub.permissions.allowed(COMPANION_CHAT)) or (self.vision_phase=='speak' and not self.hub.permissions.allowed(COMPANION_SPEAK))):
-            self.stop_vision('Tela e voz encerradas: permissão revogada.')
+        pending=self.vision_pending
+        microphone_revoked=pending is not None and pending.requires_mic and not self.hub.permissions.allowed(COMPANION_MIC)
+        chat_revoked=self.vision_phase in ('analysis','answer','speak') and not self.hub.permissions.allowed(COMPANION_CHAT)
+        playback_revoked=self.vision_phase=='speak' and not self.hub.permissions.allowed(COMPANION_SPEAK)
+        if self.vision.active and (microphone_revoked or chat_revoked or playback_revoked):
+            self.stop_vision('Acompanhamento encerrado: permissão revogada.')
         if not self.hub.permissions.allowed(COMPANION_CHAT):
             self.ai_hint=None; self.update_hint()
             if self.busy and self.kind=='vision': super().stop()
@@ -979,7 +983,7 @@ class Conversation(CompanionWindow):
             self.stop_vision(); return
         if self.closed or self.busy or self.voice.active or self.meeting_active or self.capture_timer is not None: return
         revision=self.hub.permissions.revision
-        if not ask_confirmation(self.hub.root,self.hub.settings.appearance.theme,'Acompanhar tela principal?', 'O Aeris fará capturas periódicas da tela principal a cada 15 segundos, por até 5 minutos ou 20 imagens. Apenas a última captura fica na memória. Nenhuma imagem será enviada automaticamente à IA. O painel flutuante permite atualizar a captura, ditar uma pergunta, revisar a imagem e enviar explicitamente ao modelo local. A captura pausa durante a pergunta e análise. O painel pode aparecer na captura. Evite abrir dados sensíveis.'): return
+        if not ask_confirmation(self.hub.root,self.hub.settings.appearance.theme,'Acompanhar tela principal?', 'O Aeris fará capturas periódicas da tela principal a cada 15 segundos, por até 5 minutos ou 20 imagens. Apenas a última captura fica na memória. Nenhuma imagem será enviada automaticamente à IA. O painel flutuante permite atualizar a captura, digitar ou ditar uma pergunta, revisar a imagem e enviar explicitamente ao modelo local. A captura pausa durante a pergunta e análise. O painel pode aparecer na captura. Evite abrir dados sensíveis.'): return
         if self.closed or revision!=self.hub.permissions.revision: return
         if not self.authorize(COMPANION_SCREEN,'Autorizar captura de tela nesta sessão?'): return
         if self.closed or self.busy or self.voice.active or self.meeting_active or self.capture_timer is not None or self.vision.active or not self.hub.permissions.allowed(COMPANION_SCREEN): return
@@ -991,7 +995,7 @@ class Conversation(CompanionWindow):
         panel=ttk.Frame(badge,padding=10); panel.pack(fill='both',expand=True)
         head=ttk.Frame(panel); head.pack(fill='x')
         wind_mark(head,self.hub.settings.appearance.theme,size=36,surface='air').pack(side='left',padx=(0,8))
-        ttk.Label(head,text='Aeris · Tela e voz',style='Experience.Section.TLabel').pack(side='left')
+        ttk.Label(head,text='Aeris · Tela',style='Experience.Section.TLabel').pack(side='left')
         self.vision_panel_state=tk.StringVar(badge,'Preparando captura…')
         ttk.Label(panel,textvariable=self.vision_panel_state,wraplength=310,style='Experience.Section.TLabel').pack(anchor='w',pady=(4,0))
         self.vision_panel_age=tk.StringVar(badge,'Nenhuma captura')
@@ -1000,15 +1004,17 @@ class Conversation(CompanionWindow):
         self.vision_panel_meter=ttk.Progressbar(panel,maximum=100,mode='determinate',style='Experience.Horizontal.TProgressbar')
         self.vision_panel_text=tk.Text(panel,width=36,height=4,wrap='word',state='disabled',padx=6,pady=5); self.vision_panel_text.pack(fill='x',pady=4)
         controls=ttk.Frame(panel); controls.pack(fill='x')
-        self.vision_ask_button=ttk.Button(controls,text='Falar sobre a tela',command=self.panel_ask,style='Aeris.Primary.TButton')
-        self.vision_ask_button.grid(row=0,column=0,columnspan=2,sticky='ew',pady=2)
+        self.vision_type_button=ttk.Button(controls,text='Digitar pergunta',command=self.panel_compose,style='Aeris.Primary.TButton')
+        self.vision_type_button.grid(row=0,column=0,sticky='ew',padx=(0,2),pady=2)
+        self.vision_ask_button=ttk.Button(controls,text='Ditar pergunta',command=self.panel_ask)
+        self.vision_ask_button.grid(row=0,column=1,sticky='ew',pady=2)
         self.vision_update_button=ttk.Button(controls,text='Atualizar captura',command=self.panel_update); self.vision_update_button.grid(row=1,column=0,sticky='ew',padx=(0,2),pady=2)
         self.vision_send_button=ttk.Button(controls,text='Enviar imagem + pergunta',command=self.panel_send); self.vision_send_button.grid(row=1,column=1,sticky='ew',pady=2)
         self.vision_cancel_button=ttk.Button(controls,text='Descartar pergunta',command=self.panel_cancel); self.vision_cancel_button.grid(row=2,column=0,sticky='ew',padx=(0,2),pady=2)
         self.vision_read_button=ttk.Button(controls,text='Ouvir resposta',command=self.panel_read); self.vision_read_button.grid(row=2,column=1,sticky='ew',pady=2)
         controls.columnconfigure(0,weight=1); controls.columnconfigure(1,weight=1)
         ttk.Label(panel,text='Ctrl+Espaço com este painel em foco. Capturas pontuais, não vídeo ao vivo.',wraplength=310,style='Experience.Muted.TLabel').pack(anchor='w',pady=4)
-        ttk.Button(panel,text='Encerrar tela e voz',command=self.stop_vision,style='Aeris.Stop.TButton').pack(fill='x',pady=(5,0))
+        ttk.Button(panel,text='Encerrar acompanhamento',command=self.stop_vision,style='Aeris.Stop.TButton').pack(fill='x',pady=(5,0))
         badge.bind('<Control-space>',lambda _:self.panel_ask() or 'break')
         self.vision_phase='idle'; self.vision_pending=None; self.vision_answer=''; self.vision_message=''
         self.hub.apply_appearance()
@@ -1032,7 +1038,7 @@ class Conversation(CompanionWindow):
         if phase=='listen':
             state={'preparing':'Preparando microfone…','Silence':'Ouvindo · aguardando fala','Speech':'Ouvindo · reconhecendo fala','Stopped':'Microfone desligado · finalizando'}.get(self.voice_capture_state,'Preparando microfone…')
         else:
-            state={'idle':'Tela · capturas periódicas','review':'Captura congelada · revise a pergunta','analysis':'IA analisando · microfone desligado','answer':'Resposta disponível · microfone desligado','speak':'Reproduzindo · microfone desligado'}.get(phase,'Tela')
+            state={'idle':'Tela · capturas periódicas','compose':'Captura congelada · digite sua pergunta','review':'Captura congelada · revise a pergunta','analysis':'IA analisando · microfone desligado','answer':'Resposta disponível · microfone desligado','speak':'Reproduzindo · microfone desligado'}.get(phase,'Tela')
         if self.busy and self.kind=='monitor_screen': state='Atualizando captura local…'
         self.vision_panel_state.set(state)
         age=max(0,int(monotonic()-self.screen_stamp)) if self.screen_stamp is not None else None
@@ -1044,12 +1050,19 @@ class Conversation(CompanionWindow):
             self.panel_text(self.voice_partial or 'Fale quando o microfone estiver ativo.')
         else:
             self.vision_panel_meter.pack_forget()
-            self.panel_text(self.vision_message or 'Atualize a captura e fale sobre o que está vendo.')
+            if phase=='compose':
+                self.vision_panel_text.configure(state='normal')
+            else:
+                self.panel_text(self.vision_message or 'Atualize a captura e faça uma pergunta sobre a imagem.')
         available=self.vision.allowed() and not self.busy and self.hub.permissions.allowed(COMPANION_SCREEN)
-        self.vision_ask_button.configure(state='normal' if available and phase in ('idle','answer') and self.screen else 'disabled')
+        can_ask=available and phase in ('idle','answer') and self.screen
+        self.vision_type_button.configure(state='normal' if can_ask else 'disabled')
+        self.vision_ask_button.configure(state='normal' if can_ask else 'disabled')
         self.vision_update_button.configure(state='normal' if available and phase in ('idle','answer') else 'disabled')
-        self.vision_send_button.configure(state='normal' if available and phase=='review' and self.vision_pending else 'disabled')
-        self.vision_cancel_button.configure(state='normal' if available and phase=='review' else 'disabled')
+        self.vision_send_button.configure(text='Revisar pergunta' if phase=='compose' else 'Enviar imagem + pergunta',
+                                          command=self.panel_review_text if phase=='compose' else self.panel_send,
+                                          state='normal' if available and phase in ('compose','review') and self.vision_pending else 'disabled')
+        self.vision_cancel_button.configure(state='normal' if available and phase in ('compose','review') else 'disabled')
         self.vision_read_button.configure(state='normal' if available and phase=='answer' and self.vision_answer else 'disabled')
 
     def panel_update(self):
@@ -1057,30 +1070,58 @@ class Conversation(CompanionWindow):
         if self.vision_timer is not None: self.window.after_cancel(self.vision_timer); self.vision_timer=None
         self.vision_next()
 
+    def panel_compose(self):
+        if not self.panel_visible() or self.busy or self.vision_phase not in ('idle','answer') or not self.screen: return
+        model=self.active_model('vision')
+        if not model:
+            self.vision_message='Escolha um modelo de visão na configuração da IA antes de iniciar.'; self.refresh(); return
+        self.vision_pending=VisualQuestion(self.screen,model,requires_mic=False)
+        self.vision_phase='compose'; self.vision_message=''; self.vision_answer=''
+        self.panel_text(''); self.refresh()
+        self.vision_panel_text.focus_set()
+
+    def panel_review_text(self):
+        pending=self.vision_pending
+        if not self.panel_visible() or self.busy or self.vision_phase!='compose' or pending is None: return
+        if not pending.matches(self.screen,self.active_model('vision')):
+            self.panel_reset_question('A captura ou o modelo mudou. Prepare outra pergunta.'); return
+        try:
+            question=validate_message(self.vision_panel_text.get('1.0','end-1c'))
+        except ValueError as exc:
+            self.vision_panel_state.set(str(exc)); self.vision_panel_text.focus_set(); return
+        self.vision_message=question; self.vision_phase='review'; self.refresh()
+        self.vision_send_button.focus_set()
+
     def panel_ask(self):
         if not self.panel_visible() or self.busy or self.vision_phase not in ('idle','answer') or not self.screen: return
         model=self.active_model('vision'); raw=self.screen
         if not model:
             self.vision_message='Escolha um modelo de visão na configuração da IA antes de iniciar.'; self.refresh(); return
         if not self.authorize(COMPANION_MIC,'Ditar uma pergunta sobre a captura exibida no painel? A captura será congelada; nenhuma imagem será enviada nesta etapa.'): return
-        if not self.panel_visible() or self.busy or self.screen is not raw or model!=self.active_model('vision') or not self.hub.permissions.allowed(COMPANION_MIC): return
+        if not self.panel_visible() or self.busy or self.vision_phase not in ('idle','answer') or self.screen is not raw or model!=self.active_model('vision') or not self.hub.permissions.allowed(COMPANION_MIC): return
         self.vision_pending=VisualQuestion(raw,model); self.vision_phase='listen'; self.vision_message=''; self.vision_answer=''
         self.start_voice_capture('panel_listen')
         if not self.busy:
             self.vision_pending=None; self.vision_phase='idle'; self.vision_message='Microfone indisponível. Confira Voz e áudio ou use o campo de texto.'; self.refresh()
 
+    def panel_reset_question(self,message):
+        self.vision_pending=None; self.vision_phase='idle'; self.vision_message=message; self.refresh()
+
     def panel_cancel(self):
-        if not self.panel_visible() or self.busy or self.vision_phase!='review': return
-        self.vision_pending=None; self.vision_phase='idle'; self.vision_message='Pergunta descartada. Nenhuma imagem enviada.'; self.refresh()
+        if not self.panel_visible() or self.busy or self.vision_phase not in ('compose','review'): return
+        self.panel_reset_question('Pergunta descartada. Nenhuma imagem enviada.')
 
     def panel_send(self):
         pending=self.vision_pending
         if not self.panel_visible() or self.busy or self.vision_phase!='review' or pending is None: return
+        if not pending.matches(self.screen,self.active_model('vision')):
+            self.panel_reset_question('A captura ou o modelo mudou. Prepare outra pergunta.'); return
         question=self.vision_message
         if not self.authorize(COMPANION_CHAT,'Enviar somente a imagem e a pergunta revisadas neste painel ao modelo de visão local?'): return
         if (not self.panel_visible() or self.busy or self.vision_phase!='review' or self.vision_pending is not pending
                 or self.vision_message!=question or not pending.matches(self.screen,self.active_model('vision'))
-                or not self.hub.permissions.allowed(COMPANION_CHAT) or not self.hub.permissions.allowed(COMPANION_MIC)): return
+                or not self.hub.permissions.allowed(COMPANION_CHAT)
+                or (pending.requires_mic and not self.hub.permissions.allowed(COMPANION_MIC))): return
         self.vision_phase='analysis'
         if self.start(COMPANION_SCREEN,lambda:(question,describe_screen(pending.model,question,pending.image)),kind='panel_analysis'):
             self.vision_message='Analisando a imagem revisada…'

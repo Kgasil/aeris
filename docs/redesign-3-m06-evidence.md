@@ -1,0 +1,10 @@
+# M06 — Perguntas por texto no painel de tela
+
+Estado em 30/11/2026: incremento de código-fonte. A migração e os guias dos dez fluxos de Comunicação e Inteligência, as reuniões e a homologação física continuam em aberto.
+
+- Em **Tela → Acompanhar tela**, **Digitar pergunta** abre um campo de texto no painel, independente do microfone. A captura e o modelo ficam vinculados ao rascunho. A imagem é mostrada e a atualização periódica pausa enquanto você escreve, revisa ou aguarda a análise.
+- **Revisar pergunta** valida o texto. **Enviar imagem + pergunta** autoriza exatamente a captura revisada com a pergunta ao modelo local. O painel permite descartar o rascunho, interromper o acompanhamento e, com a permissão de voz, ouvir a resposta. Pergunta e resposta concluídas entram no histórico em memória da conversa. A revisão de imagem continua sujeita à permissão de tela.
+- Mudança de captura, de modelo, de sessão ou revogação invalida um envio pendente. A revogação de microfone continua aplicável ao ditado. O caminho digitado usa as permissões de tela e IA local. As capturas são periódicas. Ao parar o acompanhamento, a última captura continua disponível para revisão até descarte ou limpeza.
+- 47 testes focais em Windows passaram, incluindo congelamento, envio explícito, cancelamento, invalidação por troca de modelo, revogação e caminho sem permissão de microfone. Os testes usaram PNG sintético e modelo simulado. Não houve captura da tela do usuário, gravação de áudio, inferência de imagem real ou verificação de reunião completa.
+
+Reverter a interface, o vínculo de pergunta e os testes deste commit em conjunto. Nenhum arquivo com imagem ou texto de usuário é criado pelo incremento.

@@ -10,7 +10,8 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Fonte parcial com validação nativa de consulta | [Relatório](redesign-3-m04-evidence.md). A escolha de dispositivo por operação e a homologação física continuam pendentes. |
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md). Homologação individual de 20 fluxos e aceite visual pendentes. |
-| M06–M08 | A iniciar | Captura e reuniões, migração restante, privacidade e usabilidade. |
+| M06 | Pergunta por texto no painel de tela verificada em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, reuniões e homologação dos dez fluxos continuam abertas. |
+| M07–M08 | A iniciar | Migração restante, privacidade, configurações e usabilidade. |
 | M09 | Dependência externa identificada | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Inventário verificado | O site publicado provém da raiz de `main`. As páginas principais do site e o símbolo retornaram HTTP 200. Uma prévia de código-fonte pode ficar em `site/institutional/` na branch de desenvolvimento, sem deploy. |

@@ -16,6 +16,7 @@ Estado em 30/11/2026: biblioteca e tarefas implementadas em código-fonte, com 2
 - `python -m unittest discover -s tests -p test_redesign3.py`: 7/7 no checkout isolado com a integração. A Calculadora abriu sua janela real e apareceu nos recentes. A lista anterior e o retorno à biblioteca foram exercitados.
 - Regressão focal integrada em Windows com 93 testes descobertos, 92 aprovados e um ignorado por exigir Linux. Inclui a criação de uma tarefa datada pelo chat sem chamar IA, a confirmação e o desfazer, Tk nativo, análise de ambiguidades e DPAPI em dados fictícios.
 - Foram executados cinco fluxos gráficos existentes de Checklist, Copilot, integração com Meeting, armazenamento protegido e salvamento automático. [Biblioteca nativa](../integration-evidence/redesign3-m05/m05-biblioteca.png) · [Guia do Checklist](../integration-evidence/redesign3-m05/m05-guia-checklist.png)
+- A regressão hospedada confirmou o código de [69061b1](https://github.com/Kgasil/aeris/commit/69061b189cd30c11af2822ff7ac324ab4934ded0). 664 testes descobertos, 660 aprovados e quatro ignorados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46470495915)
 - Não foi feita auditoria individual dos 50 módulos, confirmação de fidelidade ao protótipo ou avaliação por leitor de tela neste incremento.
 
 ## Reversão

@@ -164,15 +164,21 @@ class ExperienceTests(unittest.TestCase):
         self.ui.poll()
         self.assertNotIn('Atrasado',self.ui.input.get('1.0','end'))
 
-    def test_screen_panel_freezes_and_requires_explicit_send(self):
+    def open_synthetic_screen_panel(self):
         self.h.navigate('screen'); self.ui.model.set('local-vision')
-        with patch('aeris.experience.ask_confirmation',return_value=True),patch('aeris.experience.ask_permission',return_value=True):
+        with patch('aeris.experience.ask_confirmation',return_value=True),patch('aeris.experience.ask_permission',return_value=True),patch('aeris.experience.capture_process') as capture:
             self.ui.toggle_vision()
-        self.root.update()
+            self.root.update_idletasks()
+            if self.ui.vision_timer is not None:
+                self.ui.window.after_cancel(self.ui.vision_timer); self.ui.vision_timer=None
+            self.root.update()
+            capture.assert_not_called()
         self.assertTrue(self.ui.vision.active)
-        self.ui.window.after_cancel(self.ui.vision_timer); self.ui.vision_timer=None
         self.ui.show_capture(tiny_png())
-        self.ui.vision.record()
+        self.ui.vision.record(); self.ui.refresh()
+
+    def test_screen_panel_freezes_and_requires_explicit_send(self):
+        self.open_synthetic_screen_panel()
         self.h.permissions.set(COMPANION_MIC,True)
         with patch.object(self.ui,'start_voice_capture',side_effect=lambda kind:setattr(self.ui,'busy',True)):
             self.ui.panel_ask()
@@ -189,6 +195,68 @@ class ExperienceTests(unittest.TestCase):
         self.assertFalse(self.ui.vision.active)
         self.assertIsNone(self.ui.vision_pending)
         self.assertIsNone(self.ui.vision_badge)
+
+    def test_typed_screen_panel_freezes_and_explicitly_sends_without_microphone(self):
+        self.open_synthetic_screen_panel()
+        with patch('aeris.experience.feedback_process') as mic,patch('aeris.experience.capture_process') as capture,patch('aeris.experience.describe_screen',return_value='Resposta fictícia') as analyze:
+            self.ui.vision_type_button.invoke()
+            self.assertEqual(self.ui.vision_phase,'compose')
+            pending=self.ui.vision_pending
+            self.assertFalse(pending.requires_mic)
+            self.ui.vision_next(); capture.assert_not_called()
+            self.ui.vision_send_button.invoke()
+            self.assertEqual(self.ui.vision_phase,'compose')
+            self.ui.vision_panel_text.insert('1.0','  Pergunta fictícia  ')
+            self.ui.refresh()
+            self.assertEqual(self.ui.vision_panel_text.get('1.0','end-1c'),'  Pergunta fictícia  ')
+            self.ui.vision_send_button.invoke()
+            self.assertEqual(self.ui.vision_phase,'review')
+            self.assertEqual(self.ui.vision_panel_text.cget('state'),'disabled')
+            analyze.assert_not_called()
+            with patch('aeris.experience.ask_permission',return_value=False):
+                self.ui.vision_send_button.invoke(); analyze.assert_not_called()
+            saved=[]
+            def start(cap,work,kind):
+                self.assertEqual((cap,kind),(COMPANION_SCREEN,'panel_analysis'))
+                self.assertTrue(self.h.permissions.allowed(COMPANION_CHAT))
+                self.assertFalse(self.h.permissions.allowed(COMPANION_MIC))
+                saved.append(work())
+                return True
+            with patch('aeris.experience.ask_permission',return_value=True),patch.object(self.ui,'start',side_effect=start):
+                self.ui.vision_send_button.invoke()
+            analyze.assert_called_once_with(pending.model,'Pergunta fictícia',pending.image)
+            self.assertIs(analyze.call_args.args[2],pending.image)
+            self.ui.panel_result('panel_analysis',True,True,saved[0])
+            self.assertEqual(self.ui.vision_answer,'Resposta fictícia')
+            mic.assert_not_called()
+            self.ui.stop_vision()
+
+    def test_typed_screen_panel_discards_on_cancel_model_change_or_screen_revocation(self):
+        self.open_synthetic_screen_panel()
+        with patch('aeris.experience.describe_screen') as analyze,patch('aeris.experience.feedback_process') as mic:
+            self.ui.panel_compose()
+            self.ui.vision_panel_text.insert('1.0','Primeiro rascunho fictício')
+            self.ui.panel_cancel()
+            self.assertIsNone(self.ui.vision_pending)
+            self.assertNotIn('Primeiro rascunho',self.ui.vision_panel_text.get('1.0','end-1c'))
+            self.ui.panel_compose()
+            self.ui.vision_panel_text.insert('1.0','Outra pergunta fictícia')
+            self.ui.panel_review_text()
+            self.h.permissions.set(COMPANION_MIC,True)
+            self.h.permissions.set(COMPANION_MIC,False)
+            self.assertEqual(self.ui.vision_phase,'review')
+            self.ui.model_routes['vision']='new-local-model'
+            self.ui.panel_send()
+            self.assertIsNone(self.ui.vision_pending)
+            self.ui.panel_compose()
+            self.ui.vision_panel_text.insert('1.0','Rascunho a descartar')
+            self.h.permissions.set(COMPANION_SCREEN,False)
+            self.ui.panel_send()
+            self.assertIsNone(self.ui.vision_pending)
+            self.assertIsNone(self.ui.vision_badge)
+            self.assertIsNone(self.ui.screen)
+            analyze.assert_not_called()
+            mic.assert_not_called()
 
     def test_initial_layout_and_portuguese_search(self):
         self.assertEqual(self.h.view,'chat'); self.assertTrue(self.ui.window.winfo_ismapped())
