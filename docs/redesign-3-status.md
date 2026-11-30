@@ -9,7 +9,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Fonte parcial com validação nativa de consulta | [Relatório](redesign-3-m04-evidence.md). A escolha de dispositivo por operação e a homologação física continuam pendentes. |
-| M05 | Em preparação | Biblioteca, tarefas, vinte fluxos e tutoriais. |
+| M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md). Homologação individual de 20 fluxos e aceite visual pendentes. |
 | M06–M08 | A iniciar | Captura e reuniões, migração restante, privacidade e usabilidade. |
 | M09 | Dependência externa identificada | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |

@@ -1,7 +1,7 @@
 """Explicit text command preview and confirmation."""
 import tkinter as tk
 from tkinter import ttk
-from aeris.copilot import CopilotSession, EXAMPLES
+from aeris.copilot import CHECKLIST_EXAMPLE, CopilotSession, EXAMPLES
 from aeris.permissions import COPILOT_RUN
 from aeris.window_lifecycle import track_window
 
@@ -14,7 +14,9 @@ class CopilotWindow:
         ttk.Label(f,text='Aeris Copilot',font=('Segoe UI',18)).pack(anchor='w')
         ttk.Label(f,text='Comandos textuais locais por regras. Conversa por IA opcional em janela separada. Nenhuma ação sem confirmação.',wraplength=490).pack(anchor='w')
         ttk.Label(f,text='Modelos de comandos:').pack(anchor='w',pady=(10,0))
-        self.example=tk.StringVar(w,EXAMPLES[0]); box=ttk.Combobox(f,textvariable=self.example,values=EXAMPLES,state='readonly'); box.pack(fill='x')
+        self.example=tk.StringVar(w,EXAMPLES[0])
+        box=ttk.Combobox(f,textvariable=self.example,values=(*EXAMPLES,CHECKLIST_EXAMPLE),state='readonly')
+        box.pack(fill='x')
         ttk.Button(f,text='Usar modelo',command=lambda:self.command.set(self.example.get())).pack(anchor='w')
         self.command=tk.StringVar(w); self.trace=self.command.trace_add('write',self.invalidate)
         self.entry=ttk.Entry(f,textvariable=self.command); self.entry.pack(fill='x',pady=8)
@@ -28,6 +30,8 @@ class CopilotWindow:
         actions=ttk.Frame(f); actions.pack(fill='x')
         self.confirm_button=ttk.Button(actions,text='Confirmar operação',command=self.confirm,state='disabled'); self.confirm_button.pack(side='left')
         ttk.Button(actions,text='Cancelar prévia',command=self.invalidate).pack(side='left',padx=5)
+        self.undo_button=ttk.Button(actions,text='Desfazer última tarefa',command=self.undo,state='disabled')
+        self.undo_button.pack(side='left')
         ttk.Button(f,text='Abrir AI Companion (integrado)',command=self.open_companion).pack(anchor='w',pady=5)
         self.status=tk.StringVar(w); ttk.Label(f,textvariable=self.status,wraplength=490).pack(anchor='w',pady=8)
         w.bind('<Escape>',lambda _:w.destroy()); w.bind('<Destroy>',self.destroyed,add='+')
@@ -45,7 +49,10 @@ class CopilotWindow:
         if hasattr(self,'count'): self.count.set(f'{len(self.command.get())} / 500 caracteres')
         if hasattr(self,'preview'):
             self.preview.set(''); self.confirm_button.configure(state='disabled'); self.status.set('')
+        if hasattr(self,'undo_button'):
+            self.undo_button.configure(state='normal' if self.session.can_undo else 'disabled')
     def permissions_changed(self):
+        self.session.clear()
         self.invalidate()
         if self.hub.alive(self.companion): self.companion.permissions_changed()
         self.permission.set('Permissão de sessão concedida.' if self.hub.permissions.allowed(COPILOT_RUN) else 'Conceda Copilot → Executar nas permissões da sessão.')
@@ -58,7 +65,11 @@ class CopilotWindow:
         try: result=self.session.confirm()
         except (ValueError,PermissionError,KeyError) as exc: result=str(exc)
         self.invalidate(); self.status.set(result)
+    def undo(self):
+        try: result=self.session.undo_last_task()
+        except (ValueError,PermissionError,KeyError) as exc: result=str(exc)
+        self.invalidate(); self.status.set(result)
     def dirty(self): return bool(self.command.get() or self.session.pending or (self.hub.alive(self.companion) and self.companion.dirty()))
     def destroyed(self,event):
         if event.widget is self.window:
-            self.session.cancel(); self.command.trace_remove('write',self.trace); self.command.set(''); self.preview.set(''); self.status.set('')
+            self.session.clear(); self.command.trace_remove('write',self.trace); self.command.set(''); self.preview.set(''); self.status.set('')

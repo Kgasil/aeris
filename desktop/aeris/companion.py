@@ -126,7 +126,8 @@ def read_stream(response,on_chunk,cancel=None,*,on_metrics=None,deadline=None):
 COMMAND_SYSTEM = ("Converta somente a solicitação explícita em português em UM comando do Aeris. "
     "Não invente informações ou escolha ações que não foram pedidas. Se faltar dado, responda INSUFICIENTE. "
     "Formatos permitidos: Lembre-me de TÍTULO em N minutos; Marque TÍTULO hoje ou amanhã às HH:MM; "
-    "Adicione TAREFA à lista NOME; Inicie uma concentração de N minutos; Anote minha ideia de TÍTULO. "
+    "Adicione TAREFA à lista NOME [para hoje, amanhã ou DD/MM/AAAA] [com prioridade baixa, normal ou alta]; "
+    "Inicie uma concentração de N minutos; Anote minha ideia de TÍTULO. "
     "Retorne apenas o comando, sem aspas, explicações ou Markdown. Não execute nada.")
 
 

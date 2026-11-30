@@ -16,6 +16,7 @@ Estado em 30/11/2026: incremento de código-fonte e validação parcial do Windo
 - Na cópia isolada da integração, os três novos casos Experience passaram, cobrindo autorização, propagação de idioma e volume e parada quando o worker não pode iniciar. O caso prévio de painel de tela oscilou uma vez sob a suíte completa ao cancelar um timer ausente. Passou em nova execução isolada sem mudança de código. O primeiro ciclo completo antes do teste adicional tinha aprovado 24/24.
 - A revisão de janela nativa encontrou corte dos botões a 500 px de altura. A largura e altura mínimas foram ajustadas e o controle de volume passou a usar o tema do Desktop. Na captura, os nomes dos dispositivos e o diagnóstico são simulados. [Configuração de voz e áudio](../integration-evidence/redesign3-m04/m04-voz-audio-simulado.png)
 - A suíte focal final no Windows cliente descobriu 68 testes. Passaram 67 e um foi ignorado por indisponibilidade de privilégio para criar links simbólicos. Inclui experiência, shell, voz, endpoints e regressão do fluxo M02.
+- Regressão hospedada do código exato de [0e4e912](https://github.com/Kgasil/aeris/commit/0e4e91246e81fa1529956f7a19baf4f0bb33e88e). 645 testes descobertos, 641 passaram e quatro foram ignorados. [Workflow de fonte](https://github.com/Kgasil/aeris/actions/runs/46458461528)
 
 ## Pendências e reversão
 

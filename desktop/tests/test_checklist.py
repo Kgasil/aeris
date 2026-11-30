@@ -24,6 +24,27 @@ class ChecklistTests(unittest.TestCase):
         self.assertEqual((b.id,b.title,b.priority,b.done),(a.id,'Relatório final','Baixa',True))
         self.s.delete('Trabalho',a.id); self.assertEqual(self.s.progress('Trabalho'),(0,0))
 
+    def test_optional_due_date_survives_normal_edits_and_toggle(self):
+        original = self.s.add('Trabalho', 'Relatório', 'Alta', '2028-02-29')
+        self.s.toggle('Trabalho', original.id)
+        edited = self.s.edit('Trabalho', original.id, 'Relatório final', 'Baixa')
+        self.assertEqual((edited.id, edited.due, edited.done), (original.id, '2028-02-29', True))
+        updated = self.s.edit('Trabalho', original.id, edited.title, edited.priority, '2028-03-15')
+        self.assertEqual(updated.due, '2028-03-15')
+        cleared = self.s.edit('Trabalho', original.id, edited.title, edited.priority, '')
+        self.assertEqual((cleared.due, cleared.done), ('', True))
+        self.assertEqual(self.s.add('Trabalho', 'Sem prazo').due, '')
+
+    def test_invalid_due_does_not_change_existing_tasks(self):
+        task = self.s.add('Trabalho', 'Original', due='2028-03-14')
+        for invalid in ('2027-02-29', '20280314', '2028-W11-2', ' 2028-03-14', '2028-03-14T12:00', 20280314, False):
+            with self.subTest(invalid=invalid):
+                with self.assertRaises(ValueError):
+                    self.s.add('Trabalho', 'Inválida', due=invalid)
+                with self.assertRaises(ValueError):
+                    self.s.edit('Trabalho', task.id, 'Alterada', 'Alta', invalid)
+                self.assertEqual(self.s.tasks('Trabalho'), (task,))
+
     def test_rename_and_delete(self):
         a=self.s.add('Trabalho','A'); self.s.create('Estudos')
         with self.assertRaises(ValueError): self.s.rename('Trabalho','Estudos')

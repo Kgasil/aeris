@@ -5,7 +5,8 @@ Use only via the explicit source review entry point until accepted.
 """
 import tkinter as tk
 from tkinter import ttk, messagebox
-from aeris.experience import ExperienceHub
+from aeris.experience import CATEGORIES, NAMES, ExperienceHub
+from aeris.tool_library_ui import ToolLibrary
 from aeris.theme import PALETTES, wind_mark
 
 # Semantic, technology-neutral tokens; the private Web may reuse these values.
@@ -112,6 +113,7 @@ class RedesignHub(ExperienceHub):
     def __init__(self, root, settings=None):
         self._icons={}
         self._r3_ready=False
+        self.library=None
         # Process-local only: legacy fallback in a separate launch is unchanged.
         for name in TOKENS:
             PALETTES[name].update(native_palette(name))
@@ -144,7 +146,7 @@ class RedesignHub(ExperienceHub):
             self.r3_nav[route]=(b,label,kind)
         self.r3_toggle=ttk.Button(side,text="Recolher menu",command=self.toggle_sidebar,takefocus=True,style="R3.Nav.TButton")
         self.r3_toggle.pack(side="bottom",fill="x",pady=3)
-        self.r3_footer=ttk.Label(side,text="Redesign 3.0 · Marco 01",style="R3.SideMuted.TLabel")
+        self.r3_footer=ttk.Label(side,text="Redesign 3.0 · Em desenvolvimento",style="R3.SideMuted.TLabel")
         self.r3_footer.pack(side="bottom",pady=4)
         self.rail_hint=tk.StringVar(self.root,"")
         self.home=ttk.Frame(self.root,style="R3.Main.TFrame")
@@ -233,16 +235,61 @@ class RedesignHub(ExperienceHub):
         self.lifecycle_window=LifecycleWindow(self)
         return self.lifecycle_window
 
+    def ensure_library(self):
+        if self.library is None:
+            self.library=ToolLibrary(
+                self.root,index=self.catalog_index,labels=NAMES,categories=CATEGORIES,
+                theme=self.settings.appearance.theme,open_tool=self.open_library_tool,
+                favorites=lambda:self.settings.appearance.favorites,toggle_favorite=self.toggle_favorite,
+                recents=lambda:self.recent_tools,query=self.query,open_list=self.show_catalog_list,
+            )
+            ttk.Button(self.catalog,text="Ver em cartões",command=lambda:self.navigate("catalog")).pack(anchor="e",pady=(4,0))
+        return self.library
+
+    def open_library_tool(self,name):
+        routes = {"Hub": lambda: self.navigate("chat"), "Spotlight": self.open_appearance,
+                  "Privacy": self.open_privacy, "Permissions": self.open_permissions}
+        route = routes.get(name)
+        if route is None:
+            self.open_friendly(name)
+        else:
+            route()
+            self.record_recent_tool(name)
+
+    def show_catalog_list(self):
+        self.library.pack_forget()
+        self.catalog.pack(fill="both",expand=True)
+        self.search.focus_set()
+
+    def focus_catalog(self,_=None):
+        self.navigate("catalog")
+        return "break"
+
+    def open_search_result(self,result):
+        if result.source=="Ferramentas":
+            library=self.ensure_library()
+            library.category.set(library.categories["Todas"])
+            library.scope.set("Todas")
+        return super().open_search_result(result)
+
     def navigate(self,view):
         if not self._r3_ready: return super().navigate(view)
         self.home.pack_forget()
+        if self.library is not None: self.library.pack_forget()
         if view=="home":
             if self.conversation.voice.active: self.conversation.stop_voice()
             if self.conversation.vision.active: self.conversation.stop_vision()
             self.catalog.pack_forget(); self.conversation.window.pack_forget()
             self.home.pack(fill="both",expand=True)
             self.view="home"
-        else: super().navigate(view)
+        else:
+            super().navigate(view)
+            if view=="catalog":
+                self.catalog.pack_forget()
+                library=self.ensure_library()
+                library.refresh()
+                library.pack(fill="both",expand=True)
+                library.search.focus_set()
         self.refresh_rail()
 
     def open_chat_draft(self):
@@ -290,6 +337,7 @@ class RedesignHub(ExperienceHub):
     def clear_session(self):
         if not super().clear_session(): return False
         self.home_input.delete("1.0","end")
+        if self.library is not None: self.library.refresh()
         return True
     def close(self):
         window=getattr(self,"lifecycle_window",None)
@@ -301,6 +349,7 @@ class RedesignHub(ExperienceHub):
         super().apply_appearance()
         if self._r3_ready:
             configure_redesign(self.root,self.settings.appearance.theme)
+            if self.library is not None: self.library.apply_theme(self.settings.appearance.theme)
             self.refresh_rail()
 
 def main(configure=False):

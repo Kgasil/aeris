@@ -326,6 +326,27 @@ class ExperienceTests(unittest.TestCase):
             deadline=time.monotonic()+3
             while self.ui.busy and time.monotonic()<deadline: self.root.update(); time.sleep(.03)
         self.assertFalse(self.ui.busy); self.assertEqual(self.ui.model.get(),'local')
+    def test_dated_task_from_chat_uses_review_and_explicit_undo(self):
+        self.h.toggle_tool('Checklist')
+        self.h.open_tool('Checklist')
+        self.h.checklist_store.create('Trabalho')
+        self.h.permissions.set(COPILOT_RUN, True)
+        command = 'Adicione revisar proposta à lista Trabalho para 15/12/2026 com prioridade alta'
+        self.ui.input.insert('1.0', command)
+        self.root.update()
+        with patch('aeris.companion_ui.chat') as network, \
+             patch('aeris.experience.ask_confirmation', return_value=True):
+            self.ui.send()
+            self.assertEqual(self.h.checklist_store.tasks('Trabalho'), ())
+            self.assertIn('Prazo: 15/12/2026', self.ui.preview.get())
+            self.ui.confirm_action()
+            task, = self.h.checklist_store.tasks('Trabalho')
+            self.assertEqual((task.priority, task.due), ('Alta', '2026-12-15'))
+            self.assertTrue(self.ui.undo_task_button.winfo_manager())
+            self.ui.undo_task_button.invoke()
+            self.assertEqual(self.h.checklist_store.tasks('Trabalho'), ())
+            network.assert_not_called()
+
     def test_inline_action_requires_confirmation_and_rejects_edit(self):
         self.ui.input.insert('1.0','Lembre-me de relatório em 30 minutos'); self.root.update()
         with patch('aeris.experience.ask_permission',return_value=True),patch('aeris.experience.ask_confirmation',return_value=True),patch('aeris.experience.messagebox.askyesno',return_value=True): self.ui.send()

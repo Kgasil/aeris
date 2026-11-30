@@ -1,7 +1,25 @@
 """Checklist UI; user-entered tasks only, session scoped."""
+from datetime import datetime
+import re
 import tkinter as tk
 from tkinter import ttk, messagebox
 from aeris.checklist import PRIORITIES
+
+
+def _read_due(value):
+    value = value.strip()
+    if not value:
+        return ''
+    if re.fullmatch(r'[0-9]{2}/[0-9]{2}/[0-9]{4}', value):
+        try:
+            return datetime.strptime(value, '%d/%m/%Y').date().isoformat()
+        except ValueError:
+            pass
+    raise ValueError('Prazo inválido. Digite uma data válida no formato DD/MM/AAAA.')
+
+
+def _display_due(value):
+    return '/'.join(reversed(value.split('-'))) if value else ''
 
 
 class ChecklistWindow:
@@ -37,20 +55,26 @@ class ChecklistWindow:
         priority_box.bind('<<ComboboxSelected>>',lambda _: self.render())
         filter_box.bind('<<ComboboxSelected>>',lambda _: self.render())
         area=ttk.Frame(f); area.pack(fill='both',expand=True,pady=5)
-        self.tree=ttk.Treeview(area,columns=('title','priority','done'),show='headings',selectmode='browse',height=7)
-        for col,label,width in [('title','Tarefa',300),('priority','Prioridade',90),('done','Estado',100)]:
+        self.tree=ttk.Treeview(area,columns=('title','priority','due','done'),show='headings',selectmode='browse',height=7)
+        for col,label,width in [('title','Tarefa',180),('priority','Prioridade',90),('due','Prazo',100),('done','Estado',100)]:
             self.tree.heading(col,text=label); self.tree.column(col,width=width,stretch=col=='title')
         scrollbar=ttk.Scrollbar(area,orient='vertical',command=self.tree.yview); self.tree.configure(yscrollcommand=scrollbar.set)
         self.tree.pack(side='left',fill='both',expand=True); scrollbar.pack(side='right',fill='y')
         self.tree.bind('<<TreeviewSelect>>',self.select_task)
         self.tree.bind('<Double-1>',self.toggle_row)
         self.tree.bind('<Return>',lambda _: (self.toggle(),'break')[1])
-        ttk.Label(f,text='3. Adicione uma tarefa e escolha a prioridade',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=(6,4))
+        ttk.Label(f,text='3. Adicione ou edite uma tarefa',font=('Segoe UI',11,'bold')).pack(anchor='w',pady=(6,4))
         entry=ttk.Frame(f); entry.pack(fill='x')
         self.title=tk.StringVar(self.window); self.priority=tk.StringVar(self.window,'Normal')
-        ttk.Entry(entry,textvariable=self.title).pack(side='left',fill='x',expand=True)
-        ttk.Combobox(entry,textvariable=self.priority,values=PRIORITIES,state='readonly',width=10).pack(side='left',padx=4)
-        ttk.Button(entry,text='Adicionar tarefa',command=self.add,style='Aeris.Primary.TButton').pack(side='left')
+        self.due=tk.StringVar(self.window)
+        entry.columnconfigure(0,weight=1)
+        for column, label in enumerate(('Título','Prioridade','Prazo opcional (DD/MM/AAAA)')):
+            ttk.Label(entry,text=label).grid(row=0,column=column,sticky='w',padx=(0,6))
+        ttk.Entry(entry,textvariable=self.title,width=14).grid(row=1,column=0,sticky='ew',padx=(0,6))
+        ttk.Combobox(entry,textvariable=self.priority,values=PRIORITIES,state='readonly',width=9).grid(
+            row=1,column=1,sticky='ew',padx=(0,6))
+        ttk.Entry(entry,textvariable=self.due,width=12).grid(row=1,column=2,sticky='ew',padx=(0,6))
+        ttk.Button(entry,text='Adicionar tarefa',command=self.add,style='Aeris.Primary.TButton').grid(row=1,column=3)
         actions=ttk.Frame(f); actions.pack(fill='x',pady=5)
         for label,cmd in [('Editar selecionada',self.edit),('Alternar conclusão',self.toggle),('Excluir tarefa',self.delete_task)]:
             ttk.Button(actions,text=label,command=cmd,style='Aeris.Stop.TButton' if label=='Excluir tarefa' else 'TButton').pack(side='left',fill='x',expand=True,padx=2)
@@ -68,7 +92,7 @@ class ChecklistWindow:
         self.switch()
 
     def switch(self):
-        self.list_name.set(self.current.get()); self.title.set(''); self.priority.set('Normal'); self.render()
+        self.list_name.set(self.current.get()); self.title.set(''); self.priority.set('Normal'); self.due.set(''); self.render()
 
     def toggle_row(self,event):
         row=self.tree.identify_row(event.y)
@@ -87,7 +111,8 @@ class ChecklistWindow:
         for task in self.store.tasks(name):
             if self.filter.get()=='Pendentes' and task.done or self.filter.get()=='Concluídas' and not task.done: continue
             if self.priority_filter.get()!='Todas' and task.priority!=self.priority_filter.get(): continue
-            self.tree.insert('', 'end', iid=str(task.id), values=(task.title,task.priority,'Concluída' if task.done else 'Pendente'))
+            self.tree.insert('', 'end', iid=str(task.id), values=(
+                task.title,task.priority,_display_due(task.due) or '—','Concluída' if task.done else 'Pendente'))
         if selected and self.tree.exists(selected[0]):
             self.tree.selection_set(selected[0]); self.tree.focus(selected[0]); self.tree.see(selected[0])
 
@@ -99,7 +124,11 @@ class ChecklistWindow:
     def select_task(self, _=None):
         if not self.tree.selection(): return
         for task in self.store.tasks(self.current.get()):
-            if task.id==self.selected(): self.title.set(task.title); self.priority.set(task.priority); break
+            if task.id==self.selected():
+                self.title.set(task.title)
+                self.priority.set(task.priority)
+                self.due.set(_display_due(task.due))
+                break
 
     def perform(self, fn):
         try: fn()
@@ -118,13 +147,19 @@ class ChecklistWindow:
             self.perform(action)
 
     def add(self):
-        if self.perform(lambda: self.store.add(self.current.get(),self.title.get(),self.priority.get())): self.title.set('')
+        if self.perform(lambda: self.store.add(self.current.get(),self.title.get(),self.priority.get(),_read_due(self.due.get()))):
+            self.tree.selection_remove(*self.tree.selection())
+            self.title.set('')
+            self.due.set('')
 
     def edit(self):
-        self.perform(lambda: self.store.edit(self.current.get(),self.selected(),self.title.get(),self.priority.get()))
+        self.perform(lambda: self.store.edit(self.current.get(),self.selected(),self.title.get(),self.priority.get(),
+                                             _read_due(self.due.get())))
 
     def toggle(self):
         self.perform(lambda: self.store.toggle(self.current.get(),self.selected()))
 
     def delete_task(self):
-        if self.perform(lambda: self.store.delete(self.current.get(),self.selected())): self.title.set('')
+        if self.perform(lambda: self.store.delete(self.current.get(),self.selected())):
+            self.title.set('')
+            self.due.set('')

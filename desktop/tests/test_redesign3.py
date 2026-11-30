@@ -62,6 +62,26 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.h._columns,3)
         self.assertFalse(self.h.conversation.voice.active)
         self.assertFalse(self.h.conversation.vision.active)
+    def test_library_launches_real_tool_and_preserves_list_view(self):
+        self.assertIsNone(self.h.library)
+        self.h.dispatch("catalog"); self.root.update()
+        self.assertTrue(self.h.library.winfo_ismapped())
+        self.assertEqual(len(self.h.library.visible),50)
+        self.assertFalse(self.h.catalog.winfo_ismapped())
+        self.h.library.query.set("calculadora")
+        self.h.library.open_buttons["Calculator"].invoke(); self.root.update()
+        self.assertTrue(self.h.alive(self.h.calculator_window))
+        self.assertIn("Calculator",self.h.recent_tools)
+        self.h.library.query.set("")
+        self.h.open_library_tool("Hub")
+        self.assertEqual(self.h.recent_tools[0],"Hub")
+        self.h.navigate("catalog")
+        self.h.show_catalog_list(); self.root.update()
+        self.assertTrue(self.h.catalog.winfo_ismapped())
+        self.assertFalse(self.h.library.winfo_ismapped())
+        self.h.focus_catalog(); self.root.update()
+        self.assertTrue(self.h.library.winfo_ismapped())
+
     def test_tiles_use_existing_dispatch(self):
         with patch.object(self.h,"open_friendly") as open_tool:
             self.h.dispatch("tasks");open_tool.assert_called_once_with("Checklist")

@@ -27,6 +27,30 @@ class StorageTests(unittest.TestCase):
         self.assertNotIn('Dado fictício privado'.encode(),self.storage.path('Checklist').read_bytes())
         self.assertEqual(self.storage.load('Checklist').names(),('Estudos','Vazia'))
 
+    def test_checklist_legacy_snapshot_and_dated_recovery(self):
+        old_records = [{'name': 'Estudos', 'tasks': [{'title': 'Antiga', 'priority': 'Alta', 'done': True}]}]
+        old_plain = json.dumps({'schema': 1, 'module': 'Checklist', 'records': old_records}).encode()
+        old_blob = MAGIC + self.storage.backend.protect(old_plain)
+        self.storage.path('Checklist').write_bytes(old_blob)
+        store = self.storage.load('Checklist')
+        (old_task,) = store.tasks('Estudos')
+        self.assertTrue(old_task.done)
+        self.assertEqual(old_task.due, '')
+        self.assertEqual(snapshot('Checklist', store), old_records)
+        store.add('Estudos', 'Nova com prazo', 'Normal', '2028-02-29')
+        self.storage.save('Checklist', store, overwrite=True, keep_previous=True)
+        loaded = self.storage.load('Checklist')
+        self.assertEqual(snapshot('Checklist', loaded), snapshot('Checklist', store))
+        self.assertEqual([task.due for task in loaded.tasks('Estudos')], ['', '2028-02-29'])
+        self.assertEqual(self.storage.previous_path('Checklist').read_bytes(), old_blob)
+
+    def test_checklist_dated_records_reject_malformed_dates_and_extra_fields(self):
+        base = {'title': 'Tarefa', 'priority': 'Normal', 'done': False}
+        for additions in ({'due': '2027-02-29'}, {'due': None}, {'due': True},
+                          {'due': '2028-02-29', 'extra': 'Inválido'}):
+            with self.subTest(additions=additions), self.assertRaises(ValueError):
+                rebuild('Checklist', [{'name': 'Estudos', 'tasks': [{**base, **additions}]}])
+
     def test_ideas_roundtrip(self):
         store=IdeasStore(); store.add('Título','Categoria','Texto\nTeste','Arquivada')
         self.storage.save('Ideas',store)
@@ -73,6 +97,7 @@ class StorageTests(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform=='win32','Windows DPAPI real')
     def test_native_dpapi(self):
+        self.store.add('Estudos', 'Prazo fictício', due='2028-02-29')
         storage=ProtectedStorage(self.tmp.name)
         storage.save('Checklist',self.store)
         self.assertEqual(snapshot('Checklist',storage.load('Checklist')),snapshot('Checklist',self.store))

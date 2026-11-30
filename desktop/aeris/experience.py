@@ -31,7 +31,7 @@ from aeris.meeting_audio import available as loopback_available, model_path, sta
 from aeris.meeting_intelligence import prepare_minutes
 from aeris.companion_ui import CompanionWindow
 from aeris.companion import chat,validate_message,MAX_HISTORY,SYSTEM
-from aeris.copilot import CopilotSession,parse_command
+from aeris.copilot import CopilotSession,is_checklist_command,parse_command
 from aeris.permissions import (COMPANION_CHAT,COMPANION_MIC,COMPANION_SPEAK,COPILOT_RUN,
                               COMPANION_SCREEN, MEETING_LOOPBACK)
 from aeris.screen_context import capture_process,read_capture,describe_screen,installed_models
@@ -224,6 +224,7 @@ class Conversation(CompanionWindow):
         row=ttk.Frame(self.proposal_panel,style='Experience.Card.TFrame'); row.pack(fill='x')
         self.accept_button=ttk.Button(row,text='Usar sugestão',command=self.accept_candidate); self.accept_button.pack(side='left')
         self.confirm_button=ttk.Button(row,text='Confirmar ação',command=self.confirm_action,style='Experience.Primary.TButton'); self.confirm_button.pack(side='left',padx=4)
+        self.undo_task_button=ttk.Button(self.proposal_panel,text='Desfazer criação da tarefa',command=self.undo_created_task)
         contexthead=ttk.Frame(right); contexthead.pack(fill='x',pady=(0,8))
         ttk.Label(contexthead,text='CONTEXTO DE TRABALHO',style='Experience.Section.TLabel').pack(side='left')
         self.context_back=ttk.Button(contexthead,text='Voltar à conversa',command=lambda:self.hub.navigate('chat'))
@@ -500,7 +501,11 @@ class Conversation(CompanionWindow):
             if self.screen_question.matches(self.screen,self.active_model('vision')): self.analyze(); return
             self.detach_question(); self.status.set('Captura ou modelo alterado. Revise o rascunho antes de enviar.'); return
         # Recognized local commands use the same reviewed action path, without a model.
-        try: parse_command(self.input.get('1.0','end-1c'))
+        draft = self.input.get('1.0','end-1c')
+        if is_checklist_command(draft):
+            self.prepare_action()
+            return
+        try: parse_command(draft)
         except ValueError: pass
         else: self.prepare_action(); return
         if not self.active_model('coding' if self.coding_mode else 'chat'):
@@ -672,9 +677,9 @@ class Conversation(CompanionWindow):
                 self.stop_voice(ERRORS.get(result[1] if isinstance(result,tuple) else 'recognition',ERRORS['recognition'])); return
             result=result[1]
             # A spoken local action is a draft, never an automatic execution.
-            try: parse_command(result)
-            except ValueError: pass
-            else:
+            try: command = is_checklist_command(result) or bool(parse_command(result))
+            except ValueError: command = False
+            if command:
                 self.stop_voice('Pedido de ação reconhecido. Revise o texto e envie para preparar a confirmação.')
                 self.input.insert('1.0',result); return
             self.voice.advance(phase)
@@ -743,10 +748,16 @@ class Conversation(CompanionWindow):
         self.advanced_toggle.configure(text='Menos opções' if self.advanced_open else 'Mais opções')
     def refresh(self):
         if self.closed: return
-        if self.candidate or self.session.pending:
+        can_undo = self.session.can_undo
+        if self.candidate or self.session.pending or can_undo:
             if not self.proposal_panel.winfo_manager(): self.proposal_panel.pack(fill='x',pady=4,before=self.input)
         else: self.proposal_panel.pack_forget()
         free=self.idle()
+        if can_undo and not self.session.pending and not self.candidate:
+            self.undo_task_button.pack(anchor='w',pady=(3,0))
+            self.undo_task_button.configure(state='normal' if free else 'disabled')
+        else:
+            self.undo_task_button.pack_forget()
         linked=self.screen_question is not None or self.visual_invalid
         if linked:
             self.visual_notice_text.set('Captura não disponível. Confirme se deseja usar apenas o texto.' if self.visual_invalid else 'Pergunta vinculada à captura. Revise antes de enviar.')
@@ -830,7 +841,7 @@ class Conversation(CompanionWindow):
             self.external_window = None
         self.stop()
         self.discard_screen()
-        self.session.cancel(); self.action_input=None; self.preview.set('')
+        self.session.clear(); self.action_input=None; self.preview.set('')
         self.clear()
         self.note.delete('1.0','end')
         self.meeting_text.configure(state='normal'); self.meeting_text.delete('1.0','end'); self.meeting_notes.delete('1.0','end')
@@ -841,7 +852,7 @@ class Conversation(CompanionWindow):
         self.refresh()
     def reset_chat(self):
         if self.dirty() and not messagebox.askyesno('Nova conversa?','Limpar conversa e rascunho? As anotações e a reunião permanecem.',parent=self.hub.root): return
-        self.session.cancel(); self.action_input=None; self.preview.set(''); self.clear()
+        self.session.clear(); self.action_input=None; self.preview.set(''); self.clear()
     def input_changed(self,event=None):
         if self.closed or not self.input.edit_modified(): return
         self.session.cancel(); self.action_input=None; self.preview.set('')
@@ -929,7 +940,8 @@ class Conversation(CompanionWindow):
         if not self.idle() or self.screen_question is not None or self.visual_invalid: return
         self.session.cancel(); self.preview.set('')
         text=self.input.get('1.0','end-1c')
-        try: proposal=parse_command(text)
+        lists = self.hub.checklist_store.names() if self.hub.checklist_store is not None else ()
+        try: proposal=parse_command(text,list_names=lists)
         except ValueError as e: self.status.set(str(e)); self.refresh(); return
         if not self.ensure_tool('Copilot') or not self.authorize(COPILOT_RUN,'Preparar ações locais? Cada execução ainda exige confirmação.'): return
         if text!=self.input.get('1.0','end-1c'): return
@@ -945,6 +957,21 @@ class Conversation(CompanionWindow):
         try: result=self.session.confirm()
         except (ValueError,PermissionError,KeyError) as e: result=str(e)
         self.preview.set(''); self.status.set(result); self.refresh()
+
+    def undo_created_task(self):
+        if not self.idle() or not self.session.can_undo:
+            return
+        if not ask_confirmation(self.hub.root, self.hub.settings.appearance.theme, 'Desfazer criação?',
+                                'Remover somente a tarefa recém-criada por este pedido?'):
+            return
+        if not self.idle():
+            return
+        try:
+            result = self.session.undo_last_task()
+        except (ValueError, PermissionError) as exc:
+            result = str(exc)
+        self.status.set(result)
+        self.refresh()
     def context_changed(self,_=None):
         if self.vision.active and self.context_tabs.index('current')!=0: self.stop_vision()
     def toggle_vision(self):
@@ -1832,6 +1859,9 @@ class ExperienceHub(Hub):
         if isinstance(window,tk.Toplevel):
             window.title('Aeris · '+NAMES.get(name,name))
             polish_tool_window(window)
+        self.record_recent_tool(name)
+
+    def record_recent_tool(self,name):
         if name in self.recent_tools: self.recent_tools.remove(name)
         self.recent_tools.insert(0,name); del self.recent_tools[12:]
         if self.catalog_scope.get()=='Recentes': self.refresh()

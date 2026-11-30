@@ -7,7 +7,7 @@ HELP={
 'Bridge':('Transfere conteúdo entre operações locais compatíveis.','Selecione a origem, prepare a prévia e confirme o resultado.'),
 'Focus':('Cronômetro de concentração ou intervalo.','Escolha 25 minutos e pressione Iniciar; pause quando precisar.'),
 'Workspace':('Organiza referências e atalhos para um contexto de trabalho.','Crie um espaço Estudos e escolha os recursos que usa nele.'),
-'Checklist':('Cria listas com tarefas, prioridades e estados.','Crie a lista Hoje, adicione uma tarefa e marque quando concluir.'),
+'Checklist':('Cria listas com tarefas, prazos opcionais, prioridades e estados.','Crie a lista Hoje, adicione uma tarefa e marque quando concluir. Na conversa, experimente “Adicione revisar o relatório à lista Hoje para amanhã com prioridade alta” e confira a prévia.'),
 'Reminder':('Cria alertas locais enquanto o Aeris está aberto.','Defina um título e o prazo. Não envia notificações externas.'),
 'Routine':('Prepara uma sequência de fluxos locais já disponíveis.','Escolha os passos, revise e execute apenas após confirmar.'),
 'Vault':('Armazena registros protegidos pelo Windows, com bloqueio.','Crie um registro, bloqueie o cofre e desbloqueie quando necessário.'),

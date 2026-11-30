@@ -1,5 +1,6 @@
 """Bounded in-memory task lists. No disk, network or background activity."""
 from dataclasses import dataclass, replace
+from datetime import date
 
 PRIORITIES = ('Baixa', 'Normal', 'Alta')
 MAX_LISTS = 20
@@ -12,12 +13,25 @@ def clean(value, limit):
     return value.strip()
 
 
+def _validate_due(value):
+    if value == '':
+        return value
+    if isinstance(value, str) and len(value) == 10:
+        try:
+            if date.fromisoformat(value).isoformat() == value:
+                return value
+        except ValueError:
+            pass
+    raise ValueError('Prazo inválido. Use uma data válida no formato AAAA-MM-DD.')
+
+
 @dataclass(frozen=True)
 class Task:
     id: int
     title: str
     priority: str = 'Normal'
     done: bool = False
+    due: str = ''
 
 
 class ChecklistStore:
@@ -57,21 +71,24 @@ class ChecklistStore:
     def tasks(self, name):
         return tuple(self._lists[name].values())
 
-    def add(self, name, title, priority='Normal'):
+    def add(self, name, title, priority='Normal', due=''):
         title = clean(title, 200)
         if priority not in PRIORITIES: raise ValueError('Prioridade inválida.')
+        due = _validate_due(due)
         tasks = self._lists[name]
         if len(tasks) >= MAX_TASKS: raise ValueError('Limite de 100 tarefas por lista.')
-        task = Task(self._next_id, title, priority)
+        task = Task(self._next_id, title, priority, due=due)
         tasks[task.id] = task
         self._next_id += 1
         return task
 
-    def edit(self, name, task_id, title, priority):
+    def edit(self, name, task_id, title, priority, due=None):
         title = clean(title, 200)
         if priority not in PRIORITIES: raise ValueError('Prioridade inválida.')
         tasks = self._lists[name]
-        tasks[task_id] = replace(tasks[task_id], title=title, priority=priority)
+        task = tasks[task_id]
+        tasks[task_id] = replace(task, title=title, priority=priority,
+                                 due=task.due if due is None else _validate_due(due))
         return tasks[task_id]
 
     def toggle(self, name, task_id):

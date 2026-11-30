@@ -34,7 +34,16 @@ def flag(value):
 
 def snapshot(module, store):
     if module == 'Checklist':
-        return [{'name': n, 'tasks': [{k:v for k,v in asdict(t).items() if k!='id'} for t in store.tasks(n)]} for n in store.names()]
+        records = []
+        for name in store.names():
+            tasks = []
+            for task in store.tasks(name):
+                entry = {'title': task.title, 'priority': task.priority, 'done': task.done}
+                if task.due:
+                    entry['due'] = task.due
+                tasks.append(entry)
+            records.append({'name': name, 'tasks': tasks})
+        return records
     if module == 'Ideas':
         return [{k:v for k,v in asdict(t).items() if k!='id'} for t in store.list()]
     if module == 'Learn':
@@ -58,8 +67,11 @@ def rebuild(module, records, *, clock=None):
         for row in array(records, MAX_LISTS):
             row = fields(row, 'name tasks'); name = store.create(row['name'])
             for t in array(row['tasks'], MAX_TASKS):
-                t = fields(t, 'title priority done')
-                task = store.add(name, t['title'], t['priority'])
+                if type(t) is dict and 'due' in t:
+                    t = fields(t, 'title priority done due')
+                else:
+                    t = fields(t, 'title priority done')
+                task = store.add(name, t['title'], t['priority'], t.get('due', ''))
                 if flag(t['done']): store.toggle(name, task.id)
     elif module == 'Ideas':
         from aeris.ideas import IdeasStore, MAX_IDEAS
