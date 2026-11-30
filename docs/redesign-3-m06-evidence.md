@@ -9,3 +9,10 @@ Estado em 30/11/2026: incremento de código-fonte. A migração e os guias dos d
 - A regressão hospedada confirmou o código de [5fc16bd](https://github.com/Kgasil/aeris/commit/5fc16bddddb732561c17dcf52fd58d8859300f78). 666 testes descobertos, 662 passaram e quatro foram ignorados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46471244293)
 
 Reverter a interface, o vínculo de pergunta e os testes deste commit em conjunto. Nenhum arquivo com imagem ou texto de usuário é criado pelo incremento.
+
+## Exportação de atas revisadas
+
+- Em **Reuniões → Prévia da ata salva → Exportar ata em .txt**, escolha um destino local e confirme a gravação. O botão exige a mesma ata salva e a mesma janela de revisão após os diálogos. A exportação grava em UTF-8 os dados que aparecem na prévia.
+- O destino deve ter nome novo com extensão `.txt`. Em Windows, unidades remotas, dispositivos e pastas redirecionadas são recusados. A publicação exclusiva preserva arquivos já existentes inclusive quando aparece um arquivo no destino durante a gravação. As checagens de identidade da pasta reduzem corridas de caminho e não substituem controles do sistema contra alterações concorrentes maliciosas.
+- O diálogo informa que o arquivo é texto sem proteção. Pastas escolhidas pelo usuário podem ser sincronizadas por outros aplicativos. Uma interrupção abrupta pode deixar um arquivo temporário na pasta escolhida. Para reverter, remova a ação, o escritor e os testes em conjunto. Os arquivos já exportados pertencem ao usuário.
+- Em Windows cliente, a suíte de Reuniões sem interface passou em 19 testes e ignorou um teste de link simbólico por privilégio indisponível. O teste Tk pela rota do Redesign confirmou que negar o diálogo deixa o destino vazio e que confirmar escreve a ata exata. Os testes usaram apenas dados fictícios. A captação, a transcrição real e os dez fluxos completos do M06 permanecem abertos.

@@ -33,7 +33,7 @@ GUIDES = {
     'Backup': Guide(
         'Use antes de alterar preferências ou restaurar uma cópia protegida.',
         'Escolha uma pasta ou arquivo confiável. Dados protegidos por DPAPI dependem do perfil Windows original.',
-        'Escolha os itens disponíveis, autorize a exportação e revise o resultado. Para restaurar, abra a cópia, confira os itens e confirme somente o selecionado.',
+        'Escolha o destino, autorize a exportação dos itens disponíveis e revise o resultado. Para restaurar, abra a cópia, confira os itens e confirme somente o selecionado.',
         'Gera um arquivo local com os itens suportados. Regras e rascunhos de sessão que não fazem parte dos itens exportáveis não entram na cópia.',
         'Se a restauração encontrar um cofre aberto, bloqueie-o antes de tentar de novo. Confirme o perfil Windows usado para criar a cópia.'),
     'Bridge': Guide(

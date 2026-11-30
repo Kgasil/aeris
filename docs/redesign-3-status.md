@@ -9,9 +9,9 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Fonte parcial com validação nativa de consulta | [Relatório](redesign-3-m04-evidence.md). A escolha de dispositivo por operação e a homologação física continuam pendentes. |
-| M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md). Homologação individual de 20 fluxos e aceite visual pendentes. |
-| M06 | Pergunta por texto no painel de tela verificada em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, reuniões e homologação dos dez fluxos continuam abertas. |
-| M07 | Controles de acesso em lote em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante, privacidade e configurações continuam abertas. |
+| M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
+| M06 | Pergunta por texto e exportação revisada de atas em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, transcrição real e homologação completa dos dez fluxos continuam abertas. |
+| M07 | Painel de privacidade, acessos em lote e guias em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e ajuda em fonte | [Relatório](redesign-3-m08-evidence.md). Usabilidade, tutoriais restantes, idiomas e revisão pelo responsável. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |

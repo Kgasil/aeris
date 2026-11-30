@@ -29,9 +29,12 @@ class PrivacyTests(unittest.TestCase):
         with TemporaryDirectory() as d:
             p=Path(d)/'settings.json'; settings=Settings(p)
             (p.parent/'vault.bin').write_text('FICTICIO')
+            (p.parent/'external-ai.bin').write_text('CHAVE FICTICIA')
             permissions=Permissions(); permissions.set(SEARCH_CAPTURE,True)
             hub=SimpleNamespace(settings=settings,permissions=permissions,alive=lambda obj:False,capture_store=SimpleNamespace(list=lambda:('CONTEUDO SECRETO',)))
             grants,files,stores,locks=inventory(hub)
             self.assertEqual(sum(v for _,v in grants),1); self.assertEqual(dict(stores)['capture'],1)
             self.assertIn('Presente',dict(files)['vault.bin']); self.assertNotIn('FICTICIO',repr((grants,files,stores,locks)))
+            self.assertIn('Presente',dict(files)['external-ai.bin'])
+            self.assertNotIn('CHAVE FICTICIA',repr(files))
             self.assertNotIn('CONTEUDO SECRETO',repr(stores)); self.assertEqual(dict(locks)['Vault'],'Fechado / bloqueado')

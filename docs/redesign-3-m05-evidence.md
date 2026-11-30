@@ -22,3 +22,5 @@ Estado em 30/11/2026: biblioteca e tarefas implementadas em código-fonte, com 2
 ## Reversão
 
 Reverter em conjunto a biblioteca, as alterações de tarefas, o parser e o leitor de snapshots. As preferências usam o formato existente. Os recentes pertencem à sessão. Snapshots com prazo exigem um leitor que reconheça o campo.
+
+A [matriz funcional de M05](redesign-3-m05-matrix.md) lista o destino de cada cartão, a cobertura observada em testes e as verificações ainda necessárias no Windows cliente.

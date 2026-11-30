@@ -6,6 +6,9 @@ from aeris.experience_help import HELP
 from aeris.settings import FAVORITES
 from aeris.theme import PALETTES, TYPE, apply_tree
 from aeris.tool_guides import GUIDES
+from aeris.tool_guides_next import NEXT_TOOL_GUIDES
+
+ALL_GUIDES = GUIDES | NEXT_TOOL_GUIDES
 
 
 class ToolLibrary(ttk.Frame):
@@ -157,7 +160,7 @@ class ToolLibrary(ttk.Frame):
         frame=ttk.Frame(window,padding=18)
         frame.pack(fill='both',expand=True)
         ttk.Label(frame,text=label,font=TYPE['detail'],wraplength=360).pack(fill='x')
-        guide=GUIDES.get(name)
+        guide=ALL_GUIDES.get(name)
         close=ttk.Button(frame,text='Fechar',command=window.destroy)
         close.pack(side='bottom',anchor='e',pady=(6,0))
         if guide:

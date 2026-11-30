@@ -4,7 +4,7 @@ import re
 import stat
 from aeris.permissions import CAPABILITIES
 
-FILES = ('settings.json', 'vault.bin', 'bookmarks.bin', 'autofill.bin', 'storage-checklist.bin', 'storage-ideas.bin', 'storage-learn.bin', 'storage-meeting.bin', 'storage-research.bin', 'storage-flashcards.bin', 'storage-reminder.bin')
+FILES = ('settings.json', 'vault.bin', 'bookmarks.bin', 'autofill.bin', 'external-ai.bin', 'storage-checklist.bin', 'storage-ideas.bin', 'storage-learn.bin', 'storage-meeting.bin', 'storage-research.bin', 'storage-flashcards.bin', 'storage-reminder.bin')
 FILES += tuple('storage-'+m+'.previous.bin' for m in ('checklist','ideas','learn','meeting','research','flashcards','reminder'))
 STORES = ('capture', 'snippets', 'clipboard', 'expand', 'routine', 'workspace', 'drop', 'checklist', 'reminder', 'ideas', 'timeline', 'learn', 'research', 'flashcards', 'context', 'interview', 'meeting')
 PATTERNS = {
@@ -32,10 +32,12 @@ def mask_text(text):
     return MaskResult(_COMBINED.sub(replace,text),tuple(counts.items()))
 
 def file_status(path):
-    try: mode=path.lstat().st_mode
+    try: info=path.lstat()
     except FileNotFoundError: return 'Não encontrado'
     except OSError: return 'Não foi possível verificar'
-    return 'Presente (conteúdo não verificado)' if stat.S_ISREG(mode) else 'Tipo não regular (não inspecionado)'
+    if getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        return 'Redirecionado (não inspecionado)'
+    return 'Presente (conteúdo não verificado)' if stat.S_ISREG(info.st_mode) else 'Tipo não regular (não inspecionado)'
 
 def inventory(hub):
     """No file reads, no record contents returned; refresh only on request/events."""

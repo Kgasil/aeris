@@ -9,3 +9,10 @@ Estado em 30/11/2026: incremento de código-fonte. Demais fluxos de M07, dashboa
 - A regressão hospedada confirmou o código de [1aaaf78](https://github.com/Kgasil/aeris/commit/1aaaf788803ecd2e9c2273b756ca7e0e50309f82). 669 testes descobertos, 665 passaram e quatro foram ignorados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46471799753)
 
 Reverter o controle e os testes em conjunto. A autorização em lote é descartada ao encerrar a sessão.
+
+## Painel de privacidade e guias do catálogo
+
+- O painel resume acessos autorizados, itens da sessão e cofres desbloqueados. A visão geral mostra o alcance das ações e a aba Detalhes exibe o inventário técnico. As abas e os controles de máscara, cópias protegidas e salvamento automático continuam acessíveis no mesmo painel.
+- O inventário indica presença de `external-ai.bin` por metadados locais. A consulta deixa o conteúdo fechado e distingue pontos de redirecionamento. A revogação em lote usa a mesma confirmação e checagem de revisão nas duas telas.
+- Os 30 guias de Comunicação, Inteligência, Aprendizado, Negócios, Arquivos e Segurança foram ampliados em PT-BR. Com os 20 de M05, todos os 50 IDs do catálogo têm guia detalhado. Os guias descrevem pré-requisitos, operação, resultados e diagnóstico. Traduções completas e homologação por leitor de tela continuam abertas.
+- A regressão local focal de exportação, guias, privacidade e permissões passou em 46 de 47 testes. O único ignorado exige privilégio de criação de link simbólico. A captura do painel usa dados fictícios e apenas a janela Aeris. [Painel de privacidade](../integration-evidence/redesign3-m07/painel-privacidade.png)

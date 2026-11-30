@@ -1,0 +1,186 @@
+"""PT-BR guides for the Communication, Intelligence, Learning, Business, Files and Security tools."""
+from aeris.tool_guides import Guide
+
+
+NEXT_TOOL_GUIDES = {
+    'Translate': Guide(
+        'Use para consultar frases conhecidas em português, inglês ou espanhol.',
+        'O Guia de frases é local. O modo experimental exige Argos e os modelos corretos preparados separadamente, quando disponíveis.',
+        'Escolha os idiomas de origem e destino, selecione uma frase de exemplo e clique em Traduzir. Se quiser copiar, autorize e confirme a cópia.',
+        'Mostra o resultado em uma prévia temporária. O Guia de frases só reconhece as entradas do próprio guia.',
+        'Se uma frase livre falhar no Guia de frases, tente um exemplo listado. No modo experimental, confira se existe modelo para o par escolhido.'),
+    'Voice': Guide(
+        'Use para escutar um texto escrito, como uma frase que você quer revisar em voz alta.',
+        'Windows com uma voz de síntese habilitada, saída de áudio disponível e permissão Voice → Áudio.',
+        'Digite uma frase de exemplo, liste as vozes instaladas ou use a voz padrão. Ajuste velocidade e volume, clique em Ler em voz alta e use Parar para interromper.',
+        'O Windows reproduz o texto localmente na saída padrão. Para ditado ou conversa com microfone, use a área Conversar.',
+        'Se não ouvir, confira volume, dispositivo padrão e vozes habilitadas no Windows. Uma voz do Narrador pode não aparecer na lista.'),
+    'Text': Guide(
+        'Use para limpar espaçamento, alterar maiúsculas ou revisar um texto que você já escreveu.',
+        'Digite ou cole o próprio texto. As sugestões por regras funcionam localmente com os idiomas disponíveis no editor.',
+        'Para testar, cole um texto fictício com duas linhas idênticas e use a operação de remover duplicadas. Para ortografia, escolha o idioma e clique em Revisar agora.',
+        'Transformações mostram uma prévia. Revise sugestões antes de aplicar ou copiar. A correção automática por regras é opcional e cobre padrões limitados.',
+        'Se editar o original, refaça a prévia. Revise nomes, código e formatação manualmente. Para copiar pelo botão, confirme a permissão de área de transferência.'),
+    'Email': Guide(
+        'Use para montar um rascunho profissional a partir das informações que você informar.',
+        'Escolha o idioma e o modelo do rascunho. Use destinatário, assunto e detalhes fictícios ao experimentar.',
+        'Selecione um modelo, por exemplo, pedido de revisão. Preencha o assunto, acrescente o contexto e gere a prévia. Revise e copie assunto ou corpo com confirmação.',
+        'O rascunho fica na sessão. A cópia vai à área de transferência, e o envio é feito manualmente no seu aplicativo de e-mail.',
+        'Se a prévia desaparecer após uma edição, gere novamente. Confira a permissão de cópia se o botão estiver indisponível.'),
+    'Meeting': Guide(
+        'Use para guardar pauta, decisões e tarefas, por exemplo, em uma reunião fictícia de revisão.',
+        'Para o registro manual, informe um título. A transcrição opcional fica na aba Reunião de Conversar e requer áudio local disponível e consentimento próprio.',
+        'Crie uma reunião, preencha as abas e acrescente itens no Plano de ação. Salve e abra Prévia da ata salva. Para exportar, escolha um novo arquivo .txt e confirme o destino.',
+        'A ata reúne o registro salvo. O arquivo exportado fica em texto aberto na pasta escolhida. Se transcrever em Conversar, revise o texto antes de salvar na sessão.',
+        'Se a ata não contiver uma decisão recente, salve as mudanças. Se o áudio não estiver disponível, use anotações manuais e confira o diagnóstico da fonte.'),
+    'Copilot': Guide(
+        'Use para preparar ações locais compatíveis, como criar um lembrete ou adicionar uma tarefa a uma lista existente.',
+        'Ative a ferramenta de destino e autorize Copilot → Executar. O modo por regras funciona sem Ollama.',
+        'Use um modelo como Lembre-me de revisar o relatório em 30 minutos. Clique em Preparar prévia, confira destino e dados e escolha Confirmar operação.',
+        'A confirmação aplica apenas a ação apresentada. O botão Desfazer última tarefa vale para a tarefa que essa janela acabou de criar, enquanto continuar disponível.',
+        'Se a prévia for recusada, use um modelo fornecido e confira o módulo de destino. Para tarefas, verifique o nome da lista e o formato da data.'),
+    'Context': Guide(
+        'Use para reunir trechos selecionados em uma prévia local, por exemplo, notas de um projeto fictício.',
+        'Crie os registros que quer revisar e autorize Context → Prévia nesta sessão.',
+        'Adicione título, categoria e conteúdo. Selecione cada registro desejado, clique em Incluir / retirar, confirme e gere a prévia local autorizada.',
+        'A prévia contém apenas os registros selecionados e fica no Aeris. A seleção não envia conteúdo ao Copilot ou ao modelo.',
+        'Se faltar conteúdo, confira seleção e permissão. Editar um registro retira sua inclusão anterior. Selecione e confirme novamente.'),
+    'Interview': Guide(
+        'Use para praticar respostas antes de uma entrevista e avaliar sua própria preparação.',
+        'Escolha uma das áreas disponíveis. As perguntas e orientações são prontas.',
+        'Abra uma pergunta, por exemplo, na área Comportamental. Escreva uma resposta, veja a orientação se quiser e marque seus critérios de revisão. Salve para retomar na sessão.',
+        'A ferramenta guarda suas respostas e mostra os critérios que você marcou. O progresso é uma autoavaliação.',
+        'Se houver rascunho ao trocar de pergunta, salve antes de sair. A troca pode pedir confirmação para descarte.'),
+    'Search': Guide(
+        'Use para encontrar uma ferramenta, uma anotação do Capture ou um texto do Snippets.',
+        'O catálogo pode ser pesquisado diretamente. Capture e Snippets precisam estar ativos e receber permissão de busca separadamente.',
+        'Na janela Search, digite um termo, como reunião. Marque as fontes autorizadas que quer consultar, revise os resultados e abra o item desejado.',
+        'A lista reúne resultados das fontes selecionadas. Os dados dos módulos não são enviados para fora do Aeris.',
+        'Se uma anotação não aparecer, confira se foi salva, se Capture está ativo e se a fonte continua marcada e autorizada.'),
+    'Debug': Guide(
+        'Use para localizar erros de sintaxe e revisar avisos básicos em trechos de Python.',
+        'Cole apenas código de teste sem credenciais. A sintaxe disponível segue a versão do Python usada pelo Aeris.',
+        'Digite um trecho fictício, como print( sem fechar o parêntese, e clique em Analisar. Use Ir ao primeiro diagnóstico para localizar a linha.',
+        'Mostra o primeiro erro de sintaxe ou avisos selecionados. O código permanece no editor e não é executado.',
+        'Se o diagnóstico desaparecer após editar, analise de novo. Código aceito ainda pode falhar em tempo de execução ou conter problemas que a análise não verifica.'),
+    'Learn': Guide(
+        'Use para dividir um objetivo de estudo em tópicos e acompanhar sua conclusão.',
+        'Crie uma trilha antes de adicionar tópicos. Informe uma estimativa inteira de minutos por tópico.',
+        'Crie uma trilha fictícia chamada Inglês, adicione Vocabulário com 20 minutos, reordene os tópicos e marque os concluídos conforme avança.',
+        'A barra mostra a proporção de tópicos concluídos. Os minutos representam estimativas. Para manter os registros, confira Cópias protegidas em Privacidade.',
+        'Se um tópico concluído estiver oculto, desmarque Somente tópicos pendentes. Para continuar o estudo depois, confira se a cópia protegida foi feita.'),
+    'Research': Guide(
+        'Use para organizar referências que encontrou, por exemplo, livros e artigos de um projeto.',
+        'Informe título e projeto. Autor, ano e endereço são opcionais.',
+        'Salve uma referência fictícia com título, projeto e estado A consultar. Use busca e filtros, abra o item para editar e confira a prévia bibliográfica.',
+        'A prévia reúne os campos informados. O endereço é guardado como texto, e a prévia usa um formato descritivo próprio.',
+        'Se a lista não mostrar o item, limpe os filtros. Se quiser preservar os registros após a sessão, verifique a opção de cópia protegida em Privacidade.'),
+    'Flashcards': Guide(
+        'Use para revisar perguntas e respostas em baralhos, como vocabulário de um idioma.',
+        'Crie pelo menos um cartão com baralho, pergunta e resposta.',
+        'Cadastre uma pergunta fictícia e sua resposta. Na aba de revisão, abra o próximo cartão disponível, tente responder, revele e marque a dificuldade.',
+        'A avaliação agenda uma nova revisão. O agendamento é experimental. A cópia protegida em Privacidade permite guardar os cartões confirmados.',
+        'Se nenhum cartão estiver disponível, confira o filtro e o próximo prazo. Editar a pergunta ou a resposta reinicia o progresso daquele cartão.'),
+    'Pronounce': Guide(
+        'Use para ouvir e repetir frases em português, inglês ou espanhol.',
+        'Windows com voz habilitada no idioma escolhido e autorização Pronounce → Áudio.',
+        'Selecione o idioma, liste as vozes e escolha um exercício pronto. Ajuste a velocidade e o número de repetições. Clique em Ouvir exercício e repita no seu ritmo.',
+        'O Windows reproduz a frase localmente. A atividade é de escuta. Você faz a própria revisão da pronúncia.',
+        'Se a lista estiver vazia, confira se há uma voz de síntese habilitada naquele idioma. Verifique também volume e saída de áudio.'),
+    'Accessibility': Guide(
+        'Use para ler trechos com letra maior, espaçamento ou alto contraste.',
+        'Tenha um texto que você possa inserir manualmente no leitor.',
+        'Cole um texto de exemplo, pressione Ctrl+Enter para preparar a leitura e ajuste fonte, paleta e espaçamento. Use Alt e as setas para mover o guia por linha.',
+        'Mostra uma prévia local somente para leitura. O guia segue as quebras de linha do texto, mesmo que uma linha ocupe mais espaço na tela.',
+        'Se a prévia não mudar, confira se o texto está dentro do limite de 20.000 caracteres e tente preparar a leitura novamente.'),
+    'Data': Guide(
+        'Use para conferir a qualidade de dados tabulares antes de montar indicadores.',
+        'CSV local de até 1 MiB com cabeçalho e permissão Data → Ler CSV. Tenha os separadores de campo e decimal em mãos.',
+        'Selecione um CSV fictício, escolha seu separador de campo e decimal e confirme a análise. Experimente duas linhas iguais e uma célula vazia.',
+        'Mostra contagens, células vazias, duplicatas exatas e estatísticas por coluna. O arquivo original é lido sem gravação.',
+        'Se as colunas ficarem incorretas, confira o separador, a codificação e se todas as linhas têm a mesma quantidade de campos.'),
+    'Dashboard': Guide(
+        'Use para criar indicadores rápidos de um CSV, como contar registros por categoria.',
+        'CSV local válido e permissão Dashboard → Ler CSV. Soma e média exigem uma coluna reconhecida como numérica.',
+        'Selecione um CSV fictício, escolha os separadores e confirme a leitura. Defina a categoria, escolha Contagem, Soma ou Média e confira a prévia.',
+        'Exibe indicadores e barras para até 12 grupos. Os totais consideram todos os grupos aceitos, inclusive os que não aparecem no gráfico.',
+        'Se uma coluna numérica não estiver disponível, confira o separador decimal e os valores. A análise recusa mais de 100 grupos válidos.'),
+    'Report': Guide(
+        'Use para reunir num texto o estado de um CSV e seus indicadores.',
+        'CSV local e autorização Report → Ler CSV. A cópia pelo botão usa uma permissão independente.',
+        'Selecione um CSV fictício, ajuste os separadores e confirme a análise. Se quiser, escolha categoria e média de uma coluna. Revise antes de copiar.',
+        'Gera uma prévia com qualidade da base, estatísticas por coluna e agregações escolhidas. O texto copiado pode ficar no histórico do sistema.',
+        'Se houver erro, confira cabeçalho, separadores e valores do CSV. Se o botão de cópia estiver bloqueado, confira Report → Clipboard.'),
+    'Calculator': Guide(
+        'Use para expressões, cálculos científicos simples, margem, juros compostos e estatística descritiva.',
+        'Escolha a operação e informe valores válidos. Use ponto ou vírgula decimal de acordo com o campo.',
+        'Escolha Expressão, digite (2+3)*4 e clique em Calcular. Para estatística, informe valores separados por ponto e vírgula.',
+        'O primeiro exemplo retorna 20. O operador % calcula o resto de uma divisão. O modo de estatística usa desvio padrão populacional.',
+        'Se o cálculo falhar, confira parênteses, divisão por zero ou o domínio da operação. Para raiz quadrada, informe um valor não negativo.'),
+    'Decision': Guide(
+        'Use para comparar alternativas com critérios e pesos definidos por você.',
+        'Preencha nomes exclusivos, notas de 0 a 10 e ao menos um peso positivo.',
+        'Abra Exemplo para ver dados fictícios. Ou monte sua matriz com critérios como prazo e custo, usando notas mais altas para as alternativas que prefere. Clique em Calcular ranking.',
+        'Ordena alternativas pela média ponderada das notas. A qualidade da decisão depende dos critérios e dos dados que você colocou.',
+        'Se o cálculo não sair, preencha todas as notas e confira pesos, mesmo para critérios com peso zero. Um empate pode compartilhar a posição.'),
+    'Documents': Guide(
+        'Use para procurar um trecho no texto de um documento local.',
+        'TXT, MD ou CSV até 1 MiB, ou DOCX até 8 MiB. Autorize Documents → Ler arquivo.',
+        'Selecione um arquivo fictício, clique em Extrair texto e confirme. Depois, digite um termo e use Localizar próxima.',
+        'Mostra uma prévia de texto. A extração de DOCX é parcial e pode incluir texto oculto ou revisões.',
+        'Se o arquivo for recusado, confira formato, tamanho e unidade local. Se a prévia estiver limitada, consulte o original em um leitor confiável.'),
+    'Organizer': Guide(
+        'Use para entender os tipos de arquivos de uma pasta antes de organizá-la.',
+        'Pasta local fixa e autorização Organizer → Listar pasta.',
+        'Selecione uma pasta fictícia com documentos e imagens, confirme a análise e revise a divisão por extensão e os tamanhos informados.',
+        'Lista arquivos da pasta selecionada e agrupa por extensão. Nenhum original é movido ou renomeado.',
+        'Se o resultado for parcial, confira o aviso de limite. Subpastas e endereços redirecionados ficam fora da leitura.'),
+    'Drop': Guide(
+        'Use como prateleira temporária de referências a arquivos que você selecionou.',
+        'Arquivos locais e permissão Drop → Adicionar. Copiar caminhos exige permissão de área de transferência.',
+        'Clique em Adicionar arquivos locais, escolha arquivos fictícios e confirme. Selecione as referências que quer copiar ou remover da lista.',
+        'Guarda caminhos e tamanhos observados na seleção. Copiar envia apenas caminhos textuais. Remover referências preserva os arquivos originais.',
+        'Se faltar um arquivo, confira se é regular e está em unidade local fixa. Caminhos podem conter informações pessoais e persistir no histórico de cópia do sistema.'),
+    'Compare': Guide(
+        'Use para conferir diferenças entre dois textos ou entre as prévias textuais de dois arquivos.',
+        'No modo Arquivos, autorize Compare → Ler arquivos e use formatos aceitos por Documents.',
+        'No modo Texto, digite uma linha original e altere uma palavra na linha revisada. Clique em Comparar para ver o que foi removido e adicionado.',
+        'Mostra diferenças por linha. Maiúsculas e espaços podem mudar o resultado. A comparação é de texto extraído, não de todos os bytes.',
+        'Se um arquivo for recusado, confira o formato e os limites. Para comparar a integridade binária com um hash conhecido, use Verify.'),
+    'Lens': Guide(
+        'Use para reconhecer texto em uma imagem PNG ou JPEG, por exemplo, um cartaz de teste.',
+        'Tesseract 5.x e dados do idioma instalados manualmente em local reconhecido. Autorize Lens → Ler imagem.',
+        'Selecione uma imagem fictícia nítida, escolha português, inglês ou espanhol e confirme a análise. Revise os caracteres e as quebras na prévia.',
+        'O reconhecimento roda localmente e produz uma prévia de texto. A imagem original permanece preservada.',
+        'Se o motor não aparecer, confira a instalação e os arquivos do idioma. Se o texto sair incorreto, tente uma imagem mais nítida e revise a saída.'),
+    'Privacy': Guide(
+        'Use para rever acessos, dados temporários e cópias protegidas do Aeris.',
+        'A visão geral funciona na sessão. As cópias protegidas dependem do perfil Windows e das confirmações da operação.',
+        'Abra Visão geral e Permissões. Para um exemplo fictício, use Mascarar texto e gere a prévia. Para guardar um registro suportado, confira Cópias protegidas.',
+        'O inventário descreve itens conhecidos. A máscara cobre padrões selecionados e requer revisão. Limpar a sessão descarta dados temporários, preservando as cópias protegidas.',
+        'Se um dado privado ainda aparecer na prévia, remova-o manualmente antes de compartilhar. Revogue acessos para interromper novos usos.'),
+    'Link': Guide(
+        'Use para examinar a estrutura de uma URL antes de decidir abrir o endereço.',
+        'Informe uma URL HTTP ou HTTPS completa de teste, sem chaves nem dados pessoais.',
+        'Digite https://exemplo.com/ e clique em Analisar estrutura. Leia host, protocolo e avisos antes de usar o resultado.',
+        'A análise é local e não abre o endereço. Os indicadores descrevem a estrutura observada, sem confirmar reputação ou segurança.',
+        'Se uma URL for recusada, confira protocolo e espaços. Uma estrutura sem avisos ainda precisa de uma origem confiável.'),
+    'Verify': Guide(
+        'Use para calcular a impressão digital de um arquivo e comparar com o valor publicado por uma fonte confiável.',
+        'Arquivo local regular e autorização Verify → Ler arquivo. Se for comparar, obtenha o hash e o algoritmo na origem.',
+        'Escolha um arquivo fictício e selecione SHA-256 ou SHA-512. Cole o hash esperado, se houver, clique em Calcular / comparar e confirme a leitura.',
+        'Mostra algoritmo, tamanho, hash e resultado da comparação. Um hash igual só confirma correspondência com o valor informado.',
+        'Se o formato for recusado, confira tamanho e caracteres hexadecimais. Use o mesmo algoritmo do hash publicado.'),
+    'Permissions': Guide(
+        'Use para decidir quais ações o Aeris pode realizar durante a sessão.',
+        'Os acessos começam negados. As permissões do Windows e confirmações individuais continuam valendo.',
+        'Busque um acesso, por exemplo, leitura de CSV. Leia o escopo e escolha Autorizar nesta sessão ou Revogar acesso. As opções em lote também pedem confirmação.',
+        'O painel atualiza os acessos da sessão. Revogar bloqueia novos usos, mas arquivos copiados ou dados já enviados continuam sujeitos ao destino.',
+        'Se uma ação ainda estiver bloqueada, confira o acesso específico e a confirmação daquela operação. Autorizar todos não inicia gravações ou envios.'),
+    'Metadata': Guide(
+        'Use para consultar metadados selecionados, como dimensões de uma imagem ou autoria registrada em um documento.',
+        'PNG, JPEG, DOCX, XLSX ou PPTX local até 32 MiB. Autorize Metadata → Ler arquivo.',
+        'Selecione um arquivo fictício, confirme a leitura e confira os campos que a ferramenta reconheceu.',
+        'A prévia mostra alguns campos de imagem ou do pacote Office. Ela não modifica nem remove metadados do arquivo.',
+        'Se um campo não aparecer, confira formato e limites. A ausência de uma linha na prévia não demonstra que o arquivo esteja livre daquele dado.'),
+}

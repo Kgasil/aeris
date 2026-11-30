@@ -15,7 +15,8 @@ def main():
             assert h.alive(ui)
             h.permissions.set(SEARCH_CAPTURE,True)
             assert 'Autorizado: Search → Capture' in ui.grants.get(0,'end')
-            ui.revoke(); assert not h.permissions.allowed(SEARCH_CAPTURE)
+            with patch('aeris.permissions_ui.ask_confirmation',return_value=True): ui.revoke()
+            assert not h.permissions.allowed(SEARCH_CAPTURE)
             ui.original.insert('1.0','pessoa@example.com'); root.update(); ui.mask(); root.update()
             assert ui.preview.get('1.0','end-1c')=='[E-mail ocultado]'
             ui.original.insert('end',' outro'); root.update(); assert not ui.preview.get('1.0','end-1c')

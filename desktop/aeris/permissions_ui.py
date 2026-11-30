@@ -6,6 +6,34 @@ from aeris.scroll_area import scroll_area
 from aeris.permissions import CAPABILITIES
 from aeris.registry import normalize
 
+
+def review_bulk_permissions(hub, window, grant):
+    """Apply a reviewed change only if the same permission state is still current."""
+    permissions = hub.permissions
+    revision = permissions.revision
+    if grant:
+        title = 'Autorizar todos os acessos internos?'
+        description = (f'Autorizar {len(CAPABILITIES)} acessos do Aeris até fechar ou limpar a sessão, '
+                       'incluindo microfone, tela, área de transferência, dados protegidos e chat externo. '
+                       'O Windows continua controlando os dispositivos. O Aeris continua pedindo as '
+                       'confirmações específicas, como enviar ao chat externo ou restaurar uma cópia.')
+    else:
+        title = 'Revogar todos os acessos internos?'
+        description = ('Interrompe atividades que dependem de acesso e bloqueia novas operações. '
+                       'Dados já copiados, gravados ou enviados permanecem nos seus destinos.')
+    if not ask_confirmation(window, hub.settings.appearance.theme, title, description):
+        return None
+    if not window.winfo_exists():
+        return None
+    if permissions is not hub.permissions or revision != permissions.revision:
+        return 'Permissões alteradas. Confirme novamente.'
+    if grant:
+        permissions.grant_all()
+        return 'Acessos autorizados nesta sessão.'
+    permissions.revoke_all()
+    return 'Todos os acessos internos foram revogados.'
+
+
 class PermissionsWindow:
     def __init__(self, hub):
         self.hub = hub
@@ -90,29 +118,7 @@ class PermissionsWindow:
         self.status.set('Acesso autorizado nesta sessão.' if granted else 'Acesso revogado.')
 
     def change_all(self, grant):
-        permissions=self.hub.permissions
-        revision=permissions.revision
-        if grant:
-            title='Autorizar todos os acessos internos?'
-            description=(f'Autorizar {len(CAPABILITIES)} acessos do Aeris até fechar ou limpar a sessão, '
-                         'incluindo microfone, tela, área de transferência, dados protegidos e chat externo. '
-                         'O Windows continua controlando os dispositivos. O Aeris continua pedindo as '
-                         'confirmações específicas, como enviar ao chat externo ou restaurar uma cópia.')
-        else:
-            title='Revogar todos os acessos internos?'
-            description=('Interrompe as atividades que dependem de acesso e bloqueia novas operações. '
-                         'Dados já copiados, gravados ou enviados permanecem nos seus destinos.')
-        if not ask_confirmation(self.window,self.hub.settings.appearance.theme,title,description):
-            return
-        if not self.window.winfo_exists():
-            return
-        if permissions is not self.hub.permissions or revision!=permissions.revision:
-            self.status.set('Permissões alteradas. Confirme novamente.')
+        message = review_bulk_permissions(self.hub, self.window, grant)
+        if message is not None:
+            self.status.set(message)
             self.refresh()
-            return
-        if grant:
-            permissions.grant_all()
-        else:
-            permissions.revoke_all()
-        self.status.set('Acessos autorizados nesta sessão.' if grant else 'Todos os acessos internos foram revogados.')
-        self.refresh()
