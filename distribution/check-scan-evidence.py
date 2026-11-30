@@ -28,7 +28,39 @@ def complete(rows):
                     and row["exit_code"] == 0 for row in rows))
 
 
-def verify(root, commit):
+def diagnostic_for_draft(root, commit, defender, hashes):
+    """Separate diagnostic evidence may permit draft retention, never public release."""
+    rows = defender.get("runs")
+    if not (defender.get("status") == "INCONCLUSIVE"
+            and defender.get("antivirus_enabled") is True and fresh(defender)
+            and type(defender.get("matched_detection_count")) is int
+            and defender["matched_detection_count"] == 0
+            and isinstance(rows, list) and len(rows) == 3
+            and {r.get("target") for r in rows} == TARGETS
+            and all(type(r.get("exit_code")) is int and r["exit_code"] == 0
+                    and r.get("outcome") in (OK, "SKIPPED") for r in rows)
+            and any(r.get("outcome") == "SKIPPED" for r in rows)):
+        return False
+    path = root / "defender-diagnostic" / "scan-status.json"
+    if not path.is_file():
+        return False
+    d = read_json(path)
+    return (d.get("commit") == commit and d.get("release_approved") is False
+            and d.get("ordinary_scan_status") == "INCONCLUSIVE"
+            and d.get("status") == "DIAGNOSTIC_SCAN_COMPLETED_REVIEW_REQUIRED"
+            and d.get("scanner_signature_verified") is True
+            and d.get("antivirus_enabled") is True and fresh(d)
+            and d.get("positive_control") == "PASS"
+            and type(d.get("control_exit")) is int and d["control_exit"] == 2
+            and all(type(d.get(k)) is int and d[k] == 0
+                    for k in ("setup_exit", "portable_exit", "extracted_exit"))
+            and type(d.get("bundle_manifest_count")) is int and d["bundle_manifest_count"] > 0
+            and d.get("post_scan_integrity") == "PASS"
+            and d.get("package_hashes") == {"setup": hashes.get(SETUP),
+                                            "portable": hashes.get(PORTABLE)})
+
+
+def verify(root, commit, diagnostic_draft=False):
     errors = []
     inventory = read_json(root / "artifact-inventory.json")
     clam = read_json(root / "clamav-assurance.json")
@@ -63,23 +95,25 @@ def verify(root, commit):
             or not fresh(defender) or not complete(defender.get("runs"))
             or type(defender.get("matched_detection_count")) is not int
             or defender["matched_detection_count"] != 0):
-        errors.append("Defender evidence incomplete, stale or failed")
+        if not (diagnostic_draft and assurance.get("status") == "EVIDENCE_COLLECTED"
+                and diagnostic_for_draft(root, commit, defender, hashes)):
+            errors.append("Defender evidence incomplete, stale or failed")
     return errors
 
 
 def main():
-    if len(sys.argv) != 3:
-        print("Usage: check-scan-evidence.py EVIDENCE COMMIT", file=sys.stderr)
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] != "--diagnostic-draft"):
+        print("Usage: check-scan-evidence.py EVIDENCE COMMIT [--diagnostic-draft]", file=sys.stderr)
         return 2
     try:
-        errors = verify(Path(sys.argv[1]), sys.argv[2])
+        errors = verify(Path(sys.argv[1]), sys.argv[2], diagnostic_draft=len(sys.argv) == 4)
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
         print(f"Evidence unavailable or invalid: {exc}", file=sys.stderr)
         return 2
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    print("Antivirus evidence complete for candidate; independent release review still required.")
+    print("Antivirus evidence gate passed for candidate review; diagnostic mode is draft-only; independent release review still required.")
     return 0
 
 
