@@ -1,0 +1,21 @@
+name: Aeris 3.0 institutional source checks
+on:
+  push:
+    branches: [development/aeris-redesign-3]
+    paths:
+      - 'site/**'
+      - '.github/workflows/redesign3-site-check.yml'
+permissions:
+  contents: read
+jobs:
+  static-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check static content and local interactions
+        run: |
+          python3 site/check_institutional.py
+          node site/check_institutional.mjs
