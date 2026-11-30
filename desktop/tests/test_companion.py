@@ -61,6 +61,24 @@ class CompanionTests(unittest.TestCase):
         with self.assertRaises(InterruptedError): chat('local',[],'Oi',connection_factory=factory,on_chunk=lambda _:None,cancel=cancel)
         factory.assert_not_called()
 
+    def test_stream_rejects_nul_before_display_and_keeps_literal_escape(self):
+        for piece, valid in [('a\0b', False), (r'a\0b', True)]:
+            with self.subTest(piece=piece):
+                factory, conn, response = self.setup_conn()
+                line = {'done': True, 'message': {'role': 'assistant', 'content': piece}}
+                response.readline.return_value = json.dumps(line).encode() + b'\n'
+                chunks = []
+                if valid:
+                    self.assertEqual(chat('local', [], 'Oi', connection_factory=factory,
+                                          on_chunk=chunks.append), piece)
+                    self.assertEqual(chunks, [piece])
+                else:
+                    with self.assertRaises(ValueError):
+                        chat('local', [], 'Oi', connection_factory=factory,
+                             on_chunk=chunks.append)
+                    self.assertEqual(chunks, [])
+                conn.close.assert_called_once()
+
     def test_suggest_only_isolated_request(self):
         factory,conn,_=self.setup_conn({'done':True,'message':{'role':'assistant','content':'Lembre-me de revisar em 20 minutos'}})
         self.assertEqual(suggest_command('local','Daqui a vinte minutos me avise de revisar',connection_factory=factory),'Lembre-me de revisar em 20 minutos')

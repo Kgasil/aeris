@@ -64,7 +64,7 @@ def read_stream(response,on_chunk,cancel=None):
         if not isinstance(msg,dict) or msg.get('role')!='assistant' or msg.get('tool_calls'):
             raise ValueError('Resposta inválida ou operação não autorizada.')
         piece=msg.get('content')
-        if not isinstance(piece,str) or '\\0' in piece:
+        if not isinstance(piece,str) or '\0' in piece:
             raise ValueError('Resposta inválida.')
         chars+=len(piece)
         if chars>MAX_MESSAGE: raise ValueError('Resposta acima do limite.')
