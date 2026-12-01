@@ -5,7 +5,7 @@ Atualizado em 01/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
 | M00 | Base documental concluída | Roadmap e hash do protótipo privado |
-| M01 | Fonte verificada | [Relatório](redesign-3-m01-evidence.md). Revisão visual, acessibilidade no cliente e viabilidade WebView pendentes. |
+| M01 | Fonte verificada e ensaio WebView2 executado | [Relatório](redesign-3-m01-evidence.md). Revisão visual, acessibilidade no cliente e aceitação de arquitetura pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Diagnóstico de reconexão verificado e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
@@ -52,3 +52,4 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - Site em `c7bfd2e`. O Chromium confirmou melhorias no feedback, inclusive com cores forçadas. O axe concluiu a auditoria de dez estados com zero violações e uma regra para revisão. A verificação complementar cobriu contraste nas duas capturas PT-BR. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46634257649)
 - Desktop em `8a819f7`. Passaram 702 de 706 testes no Windows e 51 de 51 roteiros, com quatro ignorados na regressão. O Ubuntu aprovou 26 de 27 casos. O diagnóstico mostra os padrões de uso geral e chamadas. O verificador de distribuição exige os SHA-256 do Defender para o instalador e o ZIP, e a confirmação explícita da integridade após a varredura. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46634642310) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46634642411)
 - A base Web local passou em 11 testes com identidades fictícias e ganhou um estudo de escopo dos 50 fluxos. A cópia do HTML aprovado segue pendente após conferir o artefato original de M01. [Web privada](redesign-3-m09-evidence.md) · [Referência visual](redesign-3-m01-evidence.md#recuperação-da-referência-visual)
+- O ensaio WebView2 em `2fe5cb1` passou em três perfis novos. O teste observou uma ação nativa restrita, bloqueio de navegação e foco no DOM. A primeira resposta levou 10,89 s, e as seguintes 1,93 s e 1,91 s no mesmo runner. O ensaio se limita a uma página sintética. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635284639)

@@ -18,5 +18,17 @@ Browser concept offers rounded cards and adaptive layout; native shell still has
 
 Em 01/12/2026, o inventário do artefato original de M01 confirmou que contém capturas do Desktop, relatórios de testes e inventário de WebView2. Nenhum arquivo do artefato corresponde ao SHA-256 do HTML aprovado. A comparação de fidelidade continua vinculada à cópia privada. [Artefato de M01](https://github.com/Kgasil/aeris/actions/runs/46450472096/artifacts/15394550794)
 
+## Ensaio isolado de WebView2
+
+O código de [2fe5cb1](https://github.com/Kgasil/aeris/commit/2fe5cb14850b8c3d4526bcf69b5f435d8802260c) executou três processos com perfis novos. O Windows Server 2022 disponibilizou o runtime 131.0.2903.86. Cada execução carregou HTML sintético em memória, aceitou uma mensagem autorizada, recusou três mensagens com ação, sessão ou campos fora do esperado e bloqueou a navegação a outra origem. O botão recebeu foco no DOM e a resposta apareceu na região de status. A biblioteca e a interface do Desktop seguiram no percurso existente. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635284639)
+
+| Execução no mesmo runner | Tempo até o runtime | Tempo até a resposta | Memória residente do host |
+| --- | --- | --- | --- |
+| 1 | 8,79 s | 10,89 s | 51,57 MiB |
+| 2 | 0,38 s | 1,93 s | 50,64 MiB |
+| 3 | 0,48 s | 1,91 s | 51,20 MiB |
+
+O relógio começa na entrada do host depois do carregamento inicial do CLR. Os perfis eram novos, com cache do sistema fora do controle. Os registros incluem amostras dos processos do WebView2 sem somar páginas compartilhadas. Ainda faltam a referência aprovada, a integração de produção, o percurso com teclado e leitor de tela, a medição do aplicativo completo, o cliente Windows e a revisão de empacotamento e de direitos. [Resultados brutos](https://github.com/Kgasil/aeris/actions/runs/46635284639/artifacts/15481323301)
+
 ## Remaining
 Owner visual review; actual Windows client at DPI/scales and screen-reader behavior; full architecture comparison if a web wrapper is pursued; remaining 23-requirement stages unchanged. No grade or release certification. No modifications to main, releases or public site; no build or deployment. Next M02 may proceed in parallel with documented unresolved visual/architecture review only if owner chooses; preserve fallback.
