@@ -13,7 +13,7 @@ $portable=Join-Path $stagePath 'Aeris-1.1.0rc1-Windows-x64-portable.zip'
 $report=[ordered]@{commit=$env:GITHUB_SHA;utc=[DateTime]::UtcNow.ToString('o');scope='Hosted runner; evidence only, not certification';release_approved=$false}
 function Save-Report { $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $e 'assurance.json') -Encoding utf8 }
 try {
-    $files=@(Get-ChildItem -LiteralPath $bundle -File -Recurse)
+    $files=@(Get-ChildItem -LiteralPath $bundle -File -Recurse -Force)
     if ($files.Count -lt 1 -or $files.Count -gt 1000) { throw 'Unexpected bundle inventory size' }
     $inventory=@(foreach ($f in $files) {
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Unexpected reparse point' }
@@ -33,8 +33,11 @@ try {
     $report['installer_authenticode']=(Get-AuthenticodeSignature -LiteralPath $setup).Status.ToString()
     $report['license_status']='INVENTORY_ONLY_REVIEW_PENDING'
     $hashes=@{}
-    foreach ($p in @($setup,$portable,$exe)) { $hashes[$p]=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash }
+    foreach ($p in @($setup,$portable)) {
+        $hashes[$p]=(Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
     $scan=[ordered]@{status='INCONCLUSIVE';scope='Fresh candidate bundle and packages only';runs=@()}
+    $scan['candidate_package_hashes']=[ordered]@{setup=$hashes[$setup];portable=$hashes[$portable]}
     try {
         $status=Get-MpComputerStatus -ErrorAction Stop
         $scan['antivirus_enabled']=[bool]$status.AntivirusEnabled
@@ -104,8 +107,24 @@ try {
     } catch { $scan['error']=$_.Exception.Message }
     $report['defender']=$scan
     foreach ($p in $hashes.Keys) {
-        if (-not (Test-Path -LiteralPath $p -PathType Leaf) -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ne $hashes[$p]) { throw 'Package or executable changed during scan' }
+        if (-not (Test-Path -LiteralPath $p -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -cne $hashes[$p]) {
+            throw 'Candidate package changed during scan'
+        }
     }
+    $currentFiles=@(Get-ChildItem -LiteralPath $bundle -File -Recurse -Force)
+    if ($currentFiles.Count -ne $inventory.Count) { throw 'Bundle file count changed during scan' }
+    foreach ($entry in $inventory) {
+        $path=Join-Path $bundle $entry.path
+        $file=Get-Item -LiteralPath $path -Force
+        if ($file.PSIsContainer -or
+            ($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            $file.Length -ne $entry.bytes -or
+            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry.sha256) {
+            throw 'Bundle file changed during scan'
+        }
+    }
+    $scan['post_scan_integrity']='PASS'
     if ($scan.status -eq 'DETECTIONS_FOUND') { throw 'Candidate detection requires review' }
     # Measure existing packaged smoke test, not end-user startup or AI latency.
     $measurements=@()

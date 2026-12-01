@@ -9,6 +9,7 @@ on:
       - 'desktop/aeris/redesign3.py'
       - 'desktop/aeris/appearance_ui.py'
       - 'desktop/aeris/tool_library_ui.py'
+      - 'desktop/aeris/voice_settings_ui.py'
       - 'desktop/tests/test_setup_lifecycle*.py'
       - '.github/workflows/redesign3-m02.yml'
   workflow_dispatch:
@@ -52,12 +53,15 @@ jobs:
             @'
           import json,os,tempfile,time,tkinter as tk,threading
           from pathlib import Path
+          from tkinter import ttk
           from unittest.mock import patch
+          from aeris.audio_endpoints import AudioEndpoint,AudioEndpoints
           from aeris.experience_help import HELP
           from aeris.redesign3 import RedesignHub
           from aeris.settings import Settings
           from aeris.screen_context import capture_process,read_capture
           from aeris.setup_lifecycle import probe_speech
+          from aeris.voice_settings_ui import open_voice_settings
           e=Path(os.environ["AERIS_EVIDENCE"])
           try:
               report={"status":"OBSERVED","locales":probe_speech()}
@@ -120,6 +124,27 @@ jobs:
               guide.geometry("505x490+215+95")
               capture("m08-guia-checklist.png",guide)
               guide.destroy()
+              hub.navigate("home")
+              devices=AudioEndpoints(
+                  (AudioEndpoint("Microfone de teste",True,True),),
+                  (AudioEndpoint("Alto-falantes de teste",True),
+                   AudioEndpoint("Fone de chamadas de teste",False,True)))
+              with patch("aeris.voice_settings_ui.enumerate_endpoints",return_value=devices), patch(
+                  "aeris.voice_settings_ui.probe_speech",return_value={"pt-BR":(False,True),"en-US":(True,True),"es-ES":(False,False)}
+              ):
+                  voice=open_voice_settings(root,"pt-BR",75,lambda *_:None,on_test=lambda *_:None)
+                  voice.geometry("500x670+236+38")
+                  root.update()
+                  refresh=next(button for container in voice.winfo_children()[0].winfo_children()
+                               for button in container.winfo_children()
+                               if isinstance(button,ttk.Button) and button.cget("text")=="Atualizar diagnóstico")
+                  refresh.invoke()
+                  until=time.monotonic()+5
+                  while str(refresh.cget("state"))=="disabled" and time.monotonic()<until:
+                      root.update();time.sleep(.03)
+                  assert str(refresh.cget("state"))=="normal"
+                  capture("m04-diagnostico-de-audio-simulado.png",voice)
+                  voice.destroy()
               root.destroy()
           '@ | python -
             if ($LASTEXITCODE -ne 0) {throw 'Native capture failed'}

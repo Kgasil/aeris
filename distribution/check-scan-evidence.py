@@ -81,8 +81,8 @@ def verify(root, commit, diagnostic_draft=False):
                 or not all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h)
                            for h in hashes.values())):
             errors.append("Invalid package hashes")
-    if clam.get("candidate_package_hashes") != {"setup": hashes.get(SETUP),
-                                                  "portable": hashes.get(PORTABLE)}:
+    candidate_hashes = {"setup": hashes.get(SETUP), "portable": hashes.get(PORTABLE)}
+    if clam.get("candidate_package_hashes") != candidate_hashes:
         errors.append("ClamAV package hash mismatch")
     if (clam.get("status") != OK or not fresh(clam)
             or clam.get("scanner_archive_verified") is not True
@@ -98,6 +98,9 @@ def verify(root, commit, diagnostic_draft=False):
         if not (diagnostic_draft and assurance.get("status") == "EVIDENCE_COLLECTED"
                 and diagnostic_for_draft(root, commit, defender, hashes)):
             errors.append("Defender evidence incomplete, stale or failed")
+    elif (defender.get("candidate_package_hashes") != candidate_hashes
+          or defender.get("post_scan_integrity") != "PASS"):
+        errors.append("Defender package hashes or post-scan integrity unavailable or mismatched")
     return errors
 
 

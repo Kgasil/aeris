@@ -10,6 +10,26 @@ from aeris.audio_endpoints import enumerate_endpoints
 from aeris.setup_lifecycle import LOCALES, probe_speech
 
 
+def _readiness_label(installed, devices, resource, direction):
+    if installed is False:
+        return f'{resource} ausente'
+    if devices == ():
+        return f'nenhum dispositivo de {direction} ativo'
+    if devices is not None and not any(device.is_default for device in devices):
+        return f'padrão geral de {direction} indisponível'
+    if installed is None or devices is None:
+        return 'diagnóstico incompleto'
+    return f'{resource} presente e padrão geral de {direction} encontrado'
+
+
+def describe_voice_readiness(availability, endpoints):
+    recognizer, voice = availability if availability is not None else (None, None)
+    inputs = endpoints.inputs if endpoints is not None else None
+    outputs = endpoints.outputs if endpoints is not None else None
+    return (f"Ditado · {_readiness_label(recognizer, inputs, 'reconhecedor', 'entrada')}\n"
+            f"Leitura · {_readiness_label(voice, outputs, 'voz', 'saída')}")
+
+
 def open_voice_settings(master, current_locale, current_volume, on_apply, *, on_test=None, on_stop=None):
     window=tk.Toplevel(master)
     window.title('Aeris · Voz e áudio')
@@ -33,25 +53,27 @@ def open_voice_settings(master, current_locale, current_volume, on_apply, *, on_
     ttk.Scale(output,from_=0,to=100,orient='horizontal',variable=volume,
               command=lambda value:percent.set(f'{int(float(value))}%')).pack(
                   side='left',fill='x',expand=True,padx=8)
-    ttk.Label(frame,text='O Aeris usa o microfone e a saída padrão do Windows em cada operação. Se mudar um dispositivo, inicie outra operação de voz.',
+    ttk.Label(frame,text='O Aeris usa os padrões do Windows. Após trocar ou reconectar um dispositivo, atualize o diagnóstico e inicie outra operação de voz.',
               wraplength=380,justify='left').pack(fill='x',pady=(4,8))
 
     statuses={locale:tk.StringVar(window,value=f'{label} · Aguardando diagnóstico')
               for locale,label in LOCALES.items()}
     for status in statuses.values():
         ttk.Label(frame,textvariable=status,wraplength=380).pack(anchor='w')
-    ttk.Label(frame,text='Dispositivos ativos no Windows').pack(anchor='w',pady=(8,2))
+    ttk.Label(frame,text='Dispositivos ativos e padrões do Windows').pack(anchor='w',pady=(8,2))
     devices_frame=ttk.Frame(frame)
     devices_frame.pack(fill='x')
-    devices=ttk.Treeview(devices_frame,columns=('direction','name','default'),show='headings',height=4,selectmode='browse')
-    for key,label,width,stretch in (('direction','Tipo',64,False),('name','Dispositivo',236,True),('default','Padrão',63,False)):
+    devices=ttk.Treeview(devices_frame,columns=('direction','name','default','communications'),
+                         show='headings',height=4,selectmode='browse')
+    for key,label,width,stretch in (('direction','Tipo',56,False),('name','Dispositivo',190,True),
+                                    ('default','Geral',55,False),('communications','Chamadas',78,False)):
         devices.heading(key,text=label,anchor='w')
         devices.column(key,width=width,minwidth=52,anchor='w',stretch=stretch)
     scroll=ttk.Scrollbar(devices_frame,orient='vertical',command=devices.yview)
     devices.configure(yscrollcommand=scroll.set)
     scroll.pack(side='right',fill='y')
     devices.pack(side='left',fill='x',expand=True)
-    note=tk.StringVar(window,value='Atualize para consultar idiomas instalados e os dispositivos padrão de uso geral do Windows.')
+    note=tk.StringVar(window,value='Atualize para consultar os recursos do idioma selecionado e os padrões do Windows para uso geral e chamadas.')
     ttk.Label(frame,textvariable=note,wraplength=380,justify='left').pack(fill='x',pady=(4,8))
     actions=ttk.Frame(frame)
     actions.pack(fill='x')
@@ -60,34 +82,45 @@ def open_voice_settings(master, current_locale, current_volume, on_apply, *, on_
     results=queue.Queue(maxsize=1)
     poll_id=None
     testing=False
+    snapshot=None
+
+    def show_readiness(_=None):
+        if snapshot is not None and poll_id is None:
+            availability,endpoints=snapshot
+            locale=tuple(LOCALES)[choice.current()]
+            note.set(describe_voice_readiness(availability[locale] if availability is not None else None,endpoints))
+
+    choice.bind('<<ComboboxSelected>>', show_readiness)
 
     def poll():
-        nonlocal poll_id
+        nonlocal poll_id,snapshot
         poll_id=None
         try:
             availability,endpoints=results.get_nowait()
         except queue.Empty:
             poll_id=window.after(75,poll)
             return
+        snapshot=availability,endpoints
         diagnostic.configure(state='normal')
         devices.delete(*devices.get_children())
         if endpoints is None:
-            devices.insert('','end',values=('', 'Consulta indisponível', ''))
+            devices.insert('','end',values=('', 'Consulta indisponível', '', ''))
         else:
             for direction,rows in (('Entrada',endpoints.inputs),('Saída',endpoints.outputs)):
                 if not rows:
-                    devices.insert('','end',values=(direction,'Nenhum dispositivo ativo',''))
+                    devices.insert('','end',values=(direction,'Nenhum dispositivo ativo','',''))
                 for entry in rows:
-                    devices.insert('','end',values=(direction,entry.name,'Sim' if entry.is_default else ''))
+                    devices.insert('','end',values=(direction,entry.name,
+                                                   'Sim' if entry.is_default else '',
+                                                   'Sim' if entry.is_communications_default else ''))
         if availability is None:
             for locale,label in LOCALES.items():
                 statuses[locale].set(f'{label} · Indisponível para consulta')
-            note.set('Confira os recursos de fala do Windows em Preparar meu Aeris. Você pode continuar pelo campo de texto.')
-            return
-        for locale,label in LOCALES.items():
-            recognizer,voice=availability[locale]
-            statuses[locale].set(f"{label} · Ditado: {'sim' if recognizer else 'ausente'} · Leitura: {'sim' if voice else 'ausente'}")
-        note.set('Padrão indica o dispositivo de uso geral. Atualize após conectar ou alterar um dispositivo.')
+        else:
+            for locale,label in LOCALES.items():
+                recognizer,voice=availability[locale]
+                statuses[locale].set(f"{label} · Reconhecedor {'instalado' if recognizer else 'ausente'} · Voz {'instalada' if voice else 'ausente'}")
+        show_readiness()
 
     def diagnose():
         diagnostic.configure(state='disabled')

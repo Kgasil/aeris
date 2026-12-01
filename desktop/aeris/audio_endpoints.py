@@ -1,4 +1,4 @@
-"""Read-only Windows Core Audio endpoint names and console defaults."""
+"""Read-only Windows Core Audio endpoint names and default roles."""
 from contextlib import contextmanager
 import ctypes as ct
 from dataclasses import dataclass
@@ -10,6 +10,7 @@ from uuid import UUID
 class AudioEndpoint:
     name: str
     is_default: bool
+    is_communications_default: bool = False
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ _NOT_FOUND=0x80070490
 _CHANGED_MODE=0x80010106
 _ACTIVE=1
 _CONSOLE=0
+_COMMUNICATIONS=2
 _RENDER=0
 _CAPTURE=1
 _LPWSTR=31
@@ -102,24 +104,31 @@ def _name(ole,endpoint):
             ole.PropVariantClear(ct.byref(value))
 
 
-def _display_entries(rows,default_id):
+def _display_entries(rows,default_id,communications_id=None):
     entries=[]
     for endpoint_id,name in rows:
         plain=''.join(char if char.isprintable() else ' ' for char in name).strip()
         plain=plain[:197]+'…' if len(plain)>198 else plain
-        entries.append(AudioEndpoint(plain or 'Dispositivo sem nome',endpoint_id==default_id))
-    return tuple(sorted(entries,key=lambda entry:(not entry.is_default,entry.name.casefold())))
+        entries.append(AudioEndpoint(plain or 'Dispositivo sem nome',
+                                     endpoint_id==default_id,endpoint_id==communications_id))
+    return tuple(sorted(entries,key=lambda entry:(
+        not entry.is_default,not entry.is_communications_default,entry.name.casefold(),
+    )))
+
+
+def _default_endpoint_id(ole,enumerator,direction,role):
+    endpoint=_PTR()
+    hr=_call(enumerator,4,_HRESULT,(ct.c_int,ct.c_int,_OUT),direction,role,ct.byref(endpoint))
+    if _code(hr)==_NOT_FOUND:
+        return None
+    _check(hr,'Consulta do dispositivo padrão')
+    with _release(endpoint):
+        return _endpoint_id(ole,endpoint)
 
 
 def _query_direction(ole,enumerator,direction):
-    endpoint=_PTR()
-    hr=_call(enumerator,4,_HRESULT,(ct.c_int,ct.c_int,_OUT),direction,_CONSOLE,ct.byref(endpoint))
-    default_id=None
-    if _code(hr)!=_NOT_FOUND:
-        _check(hr,'Consulta do dispositivo padrão')
-        with _release(endpoint):
-            default_id=_endpoint_id(ole,endpoint)
-
+    default_id=_default_endpoint_id(ole,enumerator,direction,_CONSOLE)
+    communications_id=_default_endpoint_id(ole,enumerator,direction,_COMMUNICATIONS)
     collection=_PTR()
     _check(_call(enumerator,3,_HRESULT,(ct.c_int,ct.c_uint32,_OUT),
                  direction,_ACTIVE,ct.byref(collection)),'Enumeração dos dispositivos')
@@ -136,7 +145,7 @@ def _query_direction(ole,enumerator,direction):
                    'Acesso ao dispositivo')
             with _release(endpoint):
                 rows.append((_endpoint_id(ole,endpoint),_name(ole,endpoint)))
-    return _display_entries(rows,default_id)
+    return _display_entries(rows,default_id,communications_id)
 
 
 def enumerate_endpoints():
