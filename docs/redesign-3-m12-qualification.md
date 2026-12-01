@@ -21,6 +21,7 @@ O Ubuntu 24.04 remoto aprovou nove testes sem exclusões em [5e72b3d](https://gi
 ## Preparação do candidato Redesign
 
 - O autoteste explícito `--self-test-redesign-3` exercita a abertura do Redesign e o conjunto de verificações de catálogo, navegação e ferramentas com perfil temporário. Mantém a execução normal pela interface definida no ponto de entrada. O teste do candidato instalado ainda precisa usar o executável efetivamente distribuído.
+- O Windows hospedado confirmou o autoteste pelo ponto de entrada em [ab86220](https://github.com/Kgasil/aeris/commit/ab8622048ad8ef493ae274c92efb605097c1d643). A regressão aprovou 705 de 709 testes, com quatro ignorados, e os 51 roteiros do Desktop passaram. O workflow exercitou o código-fonte. [Autoteste](https://github.com/Kgasil/aeris/actions/runs/46638396426) · [Regressão completa](https://github.com/Kgasil/aeris/actions/runs/46638396428) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46638396457)
 - A receita legada e seu registro de ativação pertencem a `1.1.0rc1`. O registro Microsoft anterior referencia as DLLs e fontes avaliadas naquela ocasião. Para ativar uma compilação controlada do Redesign, é necessário vincular a confirmação do responsável à versão e à revisão de redistribuição aplicável. [Ativação controlada](controlled-build-activation.md) · [Registro Microsoft](../validation/microsoft-source-evidence.json) · [Minuta de termos](../distribution/TERMS-REVIEW.txt)
 
 ## Fronteiras de confiança

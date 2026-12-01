@@ -13,7 +13,7 @@ Atualizado em 01/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
-| M09 | Base local verificada com identidades fictícias | [Relatório](redesign-3-m09-evidence.md). Repositório privado remoto, hospedagem e provedor de identidade pendentes. |
+| M09 | Base verificada e transferida para repositório privado dedicado | [Relatório](redesign-3-m09-evidence.md). Hospedagem, provedor de identidade e testes no serviço pendentes. |
 | M10 | Estudo de capacidade dos 50 fluxos | [Registro local descrito em M09](redesign-3-m09-evidence.md). Implementação Web depende do aceite do M09. |
 | M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
@@ -54,3 +54,8 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - A base Web local passou em 11 testes com identidades fictícias e ganhou um estudo de escopo dos 50 fluxos. A cópia do HTML aprovado segue pendente após conferir o artefato original de M01. [Web privada](redesign-3-m09-evidence.md) · [Referência visual](redesign-3-m01-evidence.md#recuperação-da-referência-visual)
 - O ensaio WebView2 em `2fe5cb1` passou em três perfis novos. O teste observou uma ação nativa restrita, bloqueio de navegação e foco no DOM. A primeira resposta levou 10,89 s, e as seguintes 1,93 s e 1,91 s no mesmo runner. O ensaio se limita a uma página sintética. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635284639)
 - Em `5e72b3d`, o Ubuntu aprovou nove casos sem exclusões, incluindo OCR com Tesseract real nos três idiomas e os três testes de segurança dependentes de outro sistema que ficaram de fora no Windows. Esse ensaio usa imagens fictícias e o código-fonte. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635630407)
+
+## Checkpoint do autoteste e do repositório privado
+
+- Em `ab86220`, passou o autoteste do Redesign pelo ponto de entrada do Desktop em perfil temporário. A regressão hospedada aprovou 705 de 709 casos, com quatro ignorados, e os 51 roteiros passaram. A homologação do executável empacotado depende da autorização e do candidato exato. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46638396428) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46638396457)
+- O repositório privado dedicado recebeu a fonte validada em branch de desenvolvimento. Os 11 testes de acesso passaram no código e no módulo preparado pelo Wrangler em modo de simulação. A conta de hospedagem e o provedor de identidade continuam pendentes. [Relatório M09](redesign-3-m09-evidence.md)
