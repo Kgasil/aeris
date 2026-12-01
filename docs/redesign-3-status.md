@@ -15,7 +15,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M08 | Feedback e 50 guias PT-BR em fonte | [Relatório](redesign-3-m08-evidence.md). Validação de usabilidade, tradução dos guias e revisão pelo responsável pendentes. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
-| M11 | Prévia institucional em fonte | [Relatório](redesign-3-m11-evidence.md). Site publicado provém de `main`. A revisão no navegador e a promoção da prévia continuam em aberto. |
+| M11 | Prévia institucional verificada em Chromium | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte registrada | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
 
 As validações físicas e os acessos externos permanecem em aberto. Incrementos de código-fonte independentes podem avançar com esse registro, preservando o fluxo anterior e as barreiras de publicação. O branch continua em desenvolvimento. Nenhuma avaliação de 90/100 foi atribuída.
@@ -37,3 +37,7 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - Em [50b8a84](https://github.com/Kgasil/aeris/commit/50b8a84ecd80044e88aeeef7b5034a33d898dd08), o cancelamento de visão interrompe a leitura local antes e depois dos cabeçalhos, a cópia de uma ata exige a confirmação da revisão vigente e o backup publica o nome final só depois de sincronizar o arquivo temporário. O relatório de M06 registra uma inferência de imagem fictícia medida em uma versão intermediária.
 - A regressão hospedada no Windows encontrou 698 testes, com 694 aprovações e quatro ignorados. No Ubuntu, passaram 26 de 27 testes focais, com um caso específico de Windows ignorado. As janelas de teste deste checkpoint, após a solicitação do responsável, rodaram somente nos runners hospedados. [Regressão e verificação multiplataforma](https://github.com/Kgasil/aeris/actions/runs/46561857925)
 - Os 51 roteiros do Desktop passaram no Windows hospedado com dados fictícios. O workflow de instalação M02 também passou. [Roteiros do Desktop](https://github.com/Kgasil/aeris/actions/runs/46561857918) · [Aceite de fonte M02](https://github.com/Kgasil/aeris/actions/runs/46561857859)
+
+## Checkpoint da prévia institucional
+
+- Em [c770eac](https://github.com/Kgasil/aeris/commit/c770eac4facb431d6ae9b3e5e421c51fa7126ceb), a prévia preserva o endereço de preparação de IA usado pela página pública de distribuição. O runner Ubuntu confirmou as nove combinações de idioma e tamanho de tela no Chromium, o atalho de foco, o feedback local e o endereço fixo da issue pública. [Workflow do site](https://github.com/Kgasil/aeris/actions/runs/46562397815)

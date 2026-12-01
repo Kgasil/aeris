@@ -25,8 +25,14 @@ Em 30/11/2026, a consulta HTTP retornou 200 nos sete endereços abaixo. A prévi
 
 Antes da promoção, conferir os fragmentos históricos adicionais que apontavam para versões e botões experimentais, os caminhos de `downloads/` e os links para releases. O inventário confirmou as páginas HTML por HTTP e analisou os links presentes nas respostas.
 
+## Validação renderizada
+
+- Chromium 159.0.8154.6 conferiu o código de [c770eac](https://github.com/Kgasil/aeris/commit/c770eac4facb431d6ae9b3e5e421c51fa7126ceb) no runner Ubuntu. A matriz passou em PT-BR, EN e ES nas áreas de 1440 × 900, 768 × 1024 e 320 × 780. O teste mediu a largura, verificou o título e o foco visível no atalho de conteúdo e abriu o retorno histórico para a seção de instalação em inglês. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46562397815)
+- O fluxo de feedback verificou estado vazio, conteúdo literal, foco na prévia, cópia explícita, invalidação após edição e ausência de dados em cookies, armazenamento local e armazenamento de sessão. O teste interceptou o endereço da issue pública e confirmou que a requisição planejada era GET para a URL fixa sem texto nem referenciador. Nenhum relato foi enviado. [Capturas de desktop e celular em PT-BR](https://github.com/Kgasil/aeris/actions/runs/46562397815/artifacts/15446601152)
+- A conferência de fonte passou com 28 IDs, 74 chaves de interface e três idiomas. A revisão humana de contraste, leitor de tela, texto público e promoção segue aberta.
+
 ## Próximas validações e reversão
 
-Antes de promover a prévia, revisar visualmente em celular e desktop, percorrer por teclado e leitor de tela, auditar redirecionamentos e links antigos de distribuição e aprovar o texto público. O site atual tem páginas próprias de demonstração, extensão e distribuição que exigem um mapa de migração. Qualquer link de login depende do serviço privado autenticado aprovado.
+Antes de promover a prévia, revisar as capturas de celular e desktop, completar o percurso assistivo com leitor de tela, auditar redirecionamentos e links antigos de distribuição e aprovar o texto público. Qualquer link de login depende do serviço privado autenticado aprovado.
 
 Para reverter a prévia, reverter apenas o commit da preparação institucional. Não há etapa de deploy ou alteração de configuração de GitHub Pages neste incremento.
