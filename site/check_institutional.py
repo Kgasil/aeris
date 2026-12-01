@@ -25,7 +25,11 @@ def check_site():
     assert len(ids) == len(set(ids)), 'Duplicate HTML IDs'
     assert sum(tag == 'h1' for tag, _ in page.elements) == 1
     assert sum(tag == 'main' for tag, _ in page.elements) == 1
-    assert 'principal' in ids
+    compatibility_anchors = {
+        'principal', 'inicio', 'produto', 'ferramentas', 'principios', 'instalacao',
+        'aeris-ai-setup', 'desktop-history', 'roadmap',
+    }
+    assert compatibility_anchors <= set(ids), compatibility_anchors - set(ids)
     for tag, attrs in page.elements:
         assert not any(k.startswith('on') or k == 'style' for k in attrs), (tag, attrs)
         for id_attr in ('aria-labelledby', 'aria-describedby', 'for'):

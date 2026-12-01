@@ -10,6 +10,21 @@ Estado em 30/11/2026: prévia estática em `site/institutional/` na branch de de
 - Validação de fonte verificou IDs únicos, âncoras internas, rótulos, três idiomas, recursos locais e política de conteúdo. O teste da lógica JavaScript com DOM simulado verificou troca de idioma, revisão, cópia explícita e descarte de prévia. A abertura automatizada em navegador foi recusada na etapa de autorização. Responsividade renderizada, contraste e navegação assistiva estão pendentes.
 - GitHub Actions confirmou a árvore exata de [eba6197](https://github.com/Kgasil/aeris/commit/eba6197799b42b442bc066cec764be83b8938f28). O job verificou 27 IDs, 74 chaves de interface, três idiomas e os fluxos JavaScript simulados. [Workflow de fonte](https://github.com/Kgasil/aeris/actions/runs/46471946846)
 
+## Endereços públicos e compatibilidade da prévia
+
+Em 30/11/2026, a consulta HTTP retornou 200 nos sete endereços abaixo. A prévia mantém as âncoras institucionais usadas nas subpáginas. O estado da distribuição aponta para `index.html#aeris-ai-setup`, que passa a levar à orientação de instalação e IA opcional. Os detalhes históricos de integridade e distribuição continuam nas páginas atuais.
+
+| Endereço atual | Correspondência na prévia ou ação em uma eventual promoção |
+| --- | --- |
+| [`/`](https://kgasil.github.io/aeris/) e [`index.html`](https://kgasil.github.io/aeris/index.html) | A prévia tem equivalente institucional e preserva `#inicio`, `#produto`, `#ferramentas`, `#principios`, `#instalacao`, `#aeris-ai-setup`, `#desktop-history` e `#roadmap`. Manter as duas entradas para a página inicial. |
+| [`es.html`](https://kgasil.github.io/aeris/es.html) | Manter o caminho público e conferir a ligação para `index.html?lang=es`. A prévia interpreta `?lang=es` e `?lang=en`. |
+| [`demo.html`](https://kgasil.github.io/aeris/demo.html) | Manter as demonstrações. A prévia tem link para o Web Lab e o retorno à instalação usa `index.html#instalacao`. |
+| [`release-status.html`](https://kgasil.github.io/aeris/release-status.html) | Manter status, condições de uso e evidências históricas. A prévia encaminha o visitante para esta página, e o retorno à instalação de IA usa `index.html#aeris-ai-setup`. |
+| [`extension-preview.html`](https://kgasil.github.io/aeris/extension-preview.html) | Manter a página da extensão e o retorno a `index.html#instalacao`. A prévia liga para esta página na seção de disponibilidade. |
+| [`extension-validation.html`](https://kgasil.github.io/aeris/extension-validation.html) | Manter a página de validação e o acesso a partir da página da extensão. |
+
+Antes da promoção, conferir os fragmentos históricos adicionais que apontavam para versões e botões experimentais, os caminhos de `downloads/` e os links para releases. O inventário confirmou as páginas HTML por HTTP e analisou os links presentes nas respostas.
+
 ## Próximas validações e reversão
 
 Antes de promover a prévia, revisar visualmente em celular e desktop, percorrer por teclado e leitor de tela, auditar redirecionamentos e links antigos de distribuição e aprovar o texto público. O site atual tem páginas próprias de demonstração, extensão e distribuição que exigem um mapa de migração. Qualquer link de login depende do serviço privado autenticado aprovado.
