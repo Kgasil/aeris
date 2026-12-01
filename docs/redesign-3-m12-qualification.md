@@ -16,6 +16,8 @@ O comando `python distribution/release-gate.py` retornou 1 e enumerou os nove it
 
 O Windows remoto aprovou 702 de 706 testes, com quatro ignorados, na versão [8a819f7](https://github.com/Kgasil/aeris/commit/8a819f716f8a832357559689e17d5a52f3de64b0). A regressão incluiu cenários sintéticos de evidência do Defender e a atualização da prontidão de áudio. Os 51 roteiros de Desktop também passaram. A varredura do pacote exato segue como critério de aceite. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46634642310) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46634642411)
 
+O Ubuntu 24.04 remoto aprovou nove testes sem exclusões em [5e72b3d](https://github.com/Kgasil/aeris/commit/5e72b3d69421d877242d3f336dbbcd62d32bc630). Tesseract 5.3.4 reconheceu amostras fictícias PNG em português, inglês e espanhol, além de JPEG em inglês. Os pacotes de idioma estavam em `1:4.1.0-2`. A execução também cobriu a recusa de FIFO, a ausência de fallback em texto claro e o fechamento seguro do cofre sem Windows. Esses são os quatro casos ignorados na regressão Windows. O OCR do pacote no Windows cliente continua sujeito à homologação. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635630407)
+
 ## Fronteiras de confiança
 
 | Fronteira e dados | Controles observados no código-fonte | Evidência requerida no ambiente final |
