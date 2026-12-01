@@ -1,4 +1,6 @@
 """M01 focused native shell verification; synthetic inputs, no network/device access."""
+import subprocess
+import sys
 import tempfile
 import tkinter as tk
 import unittest
@@ -7,6 +9,23 @@ from unittest.mock import patch
 from aeris.redesign3 import RedesignHub, TOKENS, NAV_WIDTH, RAIL_WIDTH
 from aeris.settings import Settings
 from aeris.theme import PALETTES
+
+
+class ShellEntryPointTests(unittest.TestCase):
+    def test_full_redesign_self_test_through_launcher(self):
+        entry = Path(__file__).resolve().parents[1] / 'main.py'
+        run = subprocess.run(
+            [sys.executable, str(entry), '--self-test-redesign-3'],
+            capture_output=True,
+            timeout=45,
+            text=True,
+            encoding='utf-8',
+            errors='replace',
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn('Exception in Tkinter callback', run.stderr)
+        self.assertNotIn('invalid command name', run.stderr)
+
 
 class ShellTests(unittest.TestCase):
     def setUp(self):

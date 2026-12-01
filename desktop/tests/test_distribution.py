@@ -35,6 +35,23 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(main.main(), 0)
             check.assert_called_once_with(full=True)
 
+    def test_redesign_self_test_dispatch(self):
+        with patch.object(sys, 'argv', ['Aeris', '--self-test-redesign-3']), \
+                patch('main.self_test', return_value=0) as check, \
+                patch('main.application_lock') as lock:
+            self.assertEqual(main.main(), 0)
+            check.assert_called_once_with(full=True, redesign=True)
+            lock.assert_not_called()
+            check.side_effect = RuntimeError
+            self.assertEqual(main.main(), 1)
+
+    def test_redesign_self_test_rejects_extra_launch_arguments(self):
+        with patch.object(sys, 'argv', ['Aeris', '--self-test-redesign-3', '--configure-ai']), \
+                patch('main.self_test') as check, patch('main.application_lock') as lock:
+            self.assertEqual(main.main(), 2)
+            check.assert_not_called()
+            lock.assert_not_called()
+
     @unittest.skipUnless(sys.platform == 'win32', 'Windows mutex required')
     def test_native_mutex(self):
         with patch.object(sys, 'frozen', True, create=True), patch('aeris.distribution.APP_MUTEX', r'Local\KGVision.Aeris.Test.' + str(__import__('uuid').uuid4())):

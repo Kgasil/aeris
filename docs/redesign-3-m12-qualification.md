@@ -18,6 +18,11 @@ O Windows remoto aprovou 702 de 706 testes, com quatro ignorados, na versão [8a
 
 O Ubuntu 24.04 remoto aprovou nove testes sem exclusões em [5e72b3d](https://github.com/Kgasil/aeris/commit/5e72b3d69421d877242d3f336dbbcd62d32bc630). Tesseract 5.3.4 reconheceu amostras fictícias PNG em português, inglês e espanhol, além de JPEG em inglês. Os pacotes de idioma estavam em `1:4.1.0-2`. A execução também cobriu a recusa de FIFO, a ausência de fallback em texto claro e o fechamento seguro do cofre sem Windows. Esses são os quatro casos ignorados na regressão Windows. O OCR do pacote no Windows cliente continua sujeito à homologação. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635630407)
 
+## Preparação do candidato Redesign
+
+- O autoteste explícito `--self-test-redesign-3` exercita a abertura do Redesign e o conjunto de verificações de catálogo, navegação e ferramentas com perfil temporário. Mantém a execução normal pela interface definida no ponto de entrada. O teste do candidato instalado ainda precisa usar o executável efetivamente distribuído.
+- A receita legada e seu registro de ativação pertencem a `1.1.0rc1`. O registro Microsoft anterior referencia as DLLs e fontes avaliadas naquela ocasião. Para ativar uma compilação controlada do Redesign, é necessário vincular a confirmação do responsável à versão e à revisão de redistribuição aplicável. [Ativação controlada](controlled-build-activation.md) · [Registro Microsoft](../validation/microsoft-source-evidence.json) · [Minuta de termos](../distribution/TERMS-REVIEW.txt)
+
 ## Fronteiras de confiança
 
 | Fronteira e dados | Controles observados no código-fonte | Evidência requerida no ambiente final |

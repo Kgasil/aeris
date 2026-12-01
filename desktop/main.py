@@ -3,19 +3,21 @@ from aeris.distribution import application_lock, self_test
 
 
 def main():
-    if sys.argv[1:] in (['--self-test'], ['--self-test-full']):
+    args = sys.argv[1:]
+    if args in (['--self-test'], ['--self-test-full'], ['--self-test-redesign-3']):
         try:
-            return self_test(full=True) if sys.argv[1:] == ['--self-test-full'] else self_test()
+            if args == ['--self-test-redesign-3']:
+                return self_test(full=True, redesign=True)
+            return self_test(full=True) if args == ['--self-test-full'] else self_test()
         except Exception:
             return 1
     from aeris.terms import forget, require_acceptance
-    if sys.argv[1:] == ['--forget-terms']:
+    if args == ['--forget-terms']:
         try:
             forget()
             return 0
         except OSError:
             return 1
-    args = sys.argv[1:]
     redesign = args in (['--redesign-3'], ['--redesign-3', '--configure-ai'])
     configure = args in (['--configure-ai'], ['--redesign-3', '--configure-ai'])
     if args and not (configure or redesign):

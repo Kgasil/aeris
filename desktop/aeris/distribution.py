@@ -40,14 +40,17 @@ def application_lock():
         close(handle)
 
 
-def self_test(full=False):
+def self_test(full=False, *, redesign=False):
     """Create a hidden Hub using temporary preferences; never open personal files."""
     import tempfile
     from pathlib import Path
     import tkinter as tk
-    from aeris.experience import ExperienceHub
     from aeris.registry import load_catalog
     from aeris.settings import Settings
+    if redesign:
+        from aeris.redesign3 import RedesignHub as Hub
+    else:
+        from aeris.experience import ExperienceHub as Hub
     modules = load_catalog()
     if len(modules) != 50 or len({m.name for m in modules}) != 50:
         raise RuntimeError('Invalid packaged catalog')
@@ -57,17 +60,29 @@ def self_test(full=False):
             root.withdraw()
             errors = []
             root.report_callback_exception = lambda kind, value, tb: errors.append(value)
-            hub = ExperienceHub(root, Settings(Path(directory) / 'settings.json'))
+            hub = Hub(root, Settings(Path(directory) / 'settings.json'))
             root.update_idletasks()
             root.update()
             if len(hub.modules) != 50:
                 raise RuntimeError('Incomplete Hub')
             if not hub.conversation.idle():
                 raise RuntimeError('Unexpected activity on startup')
+            if redesign:
+                if hub.view != 'home' or not hub.home.winfo_manager():
+                    raise RuntimeError('Redesign home did not open')
+                hub.toggle_sidebar()
+                if not hub.sidebar_compact or hub.r3_name.winfo_manager():
+                    raise RuntimeError('Redesign sidebar did not collapse')
+                hub.toggle_sidebar()
+                if hub.sidebar_compact or not hub.r3_name.winfo_manager():
+                    raise RuntimeError('Redesign sidebar did not expand')
             for view in ('screen','notes','meeting','catalog','chat'):
                 hub.navigate(view)
                 root.update()
                 if hub.view != view: raise RuntimeError('Navigation failed: '+view)
+                if redesign and view == 'catalog':
+                    if not hub.library.winfo_manager() or len(hub.library.visible) != len(modules):
+                        raise RuntimeError('Incomplete Redesign library')
             # Exercise both workspace layouts without starting capture or AI.
             conversation=hub.conversation
             conversation.resize_workspace(1100)
