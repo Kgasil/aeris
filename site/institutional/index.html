@@ -36,9 +36,9 @@
         <a href="#suporte" data-t="navSupport">Suporte</a>
       </nav>
       <div class="language" role="group" aria-label="Idioma" data-a="language">
-        <button type="button" data-language="pt-BR" lang="pt-BR" aria-label="Português do Brasil" aria-pressed="true" disabled>PT</button>
-        <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false" disabled>EN</button>
-        <button type="button" data-language="es" lang="es" aria-label="Español" aria-pressed="false" disabled>ES</button>
+        <button type="button" data-language="pt-BR" lang="pt-BR" aria-label="PT, português do Brasil" aria-pressed="true" disabled>PT</button>
+        <button type="button" data-language="en" lang="en" aria-label="EN, English" aria-pressed="false" disabled>EN</button>
+        <button type="button" data-language="es" lang="es" aria-label="ES, español" aria-pressed="false" disabled>ES</button>
       </div>
     </div>
   </header>
@@ -164,13 +164,13 @@
           <button class="button primary" type="submit" id="review" aria-describedby="feedback-public" disabled data-t="feedbackReview">Revisar relato</button>
           <div id="preview" class="preview" hidden>
             <h3 id="preview-title" tabindex="-1" data-t="feedbackPreview">Prévia do relato</h3>
-            <pre id="preview-text" tabindex="0" aria-labelledby="preview-title"></pre>
+            <pre id="preview-text" tabindex="0" role="region" aria-labelledby="preview-title"></pre>
             <div class="actions">
               <button class="button outline" type="button" id="copy" data-t="feedbackCopy">Copiar texto</button>
               <a class="button outline" href="https://github.com/Kgasil/aeris/issues/new" target="_blank" rel="noopener noreferrer" aria-describedby="feedback-public" data-t="feedbackGitHub">Abrir issue pública em nova aba</a>
             </div>
           </div>
-          <p id="feedback-status" class="feedback-status" role="status"></p>
+          <p id="feedback-status" class="feedback-status" role="status" aria-atomic="true"></p>
           <noscript><p>Ative JavaScript para revisar relatos nesta página.</p></noscript>
         </form>
       </div>
