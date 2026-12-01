@@ -1,0 +1,29 @@
+{
+  "scope": "Fictional red circle on the left and blue rectangle on the right, generated in memory. No screen, user data, provider, download or installation.",
+  "png_dimensions": [
+    352,
+    192
+  ],
+  "png_sha256": "32dbdf34aeb3980c3b0acb9c983cf76be25b133a308af0a352659aa2462cee2b",
+  "png_bytes": 1602,
+  "model": "qwen2.5vl:3b",
+  "ollama_version": "0.40.19",
+  "isolated_start_seconds": 6.683868099999927,
+  "model_manifest_digest": "85ba0d3634ea7ffa04c0d5d39d7830c94a69c5c63fdb5e4bf1af6251440aae96",
+  "cache_files_size_checked": 7,
+  "attempts": [
+    {
+      "override_timeout_seconds": null,
+      "product_timeout_seconds": 180,
+      "response_headers_seconds": 70.03652020000027,
+      "status": 200,
+      "output": "A figura consiste em um c\u00edrculo vermelho no lado esquerdo e um ret\u00e2ngulo azul no lado direito.",
+      "red_circle": true,
+      "blue_rectangle": true,
+      "completed": true,
+      "total_seconds": 70.03734900000018
+    }
+  ],
+  "temporary_model_references_removed": true,
+  "process_stopped": true
+}

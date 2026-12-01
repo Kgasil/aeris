@@ -8,6 +8,7 @@ from unittest.mock import Mock, patch
 from aeris.meeting import Action, MeetingStore, minutes
 from aeris.meeting_export import MAX_EXPORT_BYTES, _publish, export_reviewed_minutes
 from aeris.meeting_ui import MeetingWindow
+from aeris.permissions import MEETING_COPY, Permissions
 
 
 class MeetingExportTests(unittest.TestCase):
@@ -100,10 +101,7 @@ class MeetingExportTests(unittest.TestCase):
         self.assertEqual(original.read_bytes(),b'preservado')
 
     def test_editor_requires_its_still_current_preview_before_export(self):
-        editor=MeetingWindow.__new__(MeetingWindow)
-        editor.window=Mock(); editor.preview_window=Mock(); editor.dirty=Mock(return_value=False)
-        editor.store=self.store; editor.hub=SimpleNamespace(meeting_store=self.store)
-        editor.selected_id=self.item.id; editor.status=Mock()
+        editor=self.make_editor()
         with patch('aeris.meeting_ui.filedialog.asksaveasfilename',return_value=str(self.target)) as chooser, \
              patch('aeris.meeting_ui.messagebox.askyesno',return_value=True) as confirm:
             editor.export_minutes(self.item,Mock())
@@ -113,3 +111,57 @@ class MeetingExportTests(unittest.TestCase):
             confirm.assert_called_once()
             self.assertIn('texto sem proteção',confirm.call_args.args[1])
         self.assertEqual(self.target.read_bytes(),minutes(self.item).encode('utf-8'))
+
+    def make_editor(self):
+        editor = MeetingWindow.__new__(MeetingWindow)
+        editor.window = Mock()
+        editor.preview_window = Mock()
+        editor.dirty = Mock(return_value=False)
+        editor.store = self.store
+        editor.selected_id = self.item.id
+        editor.status = Mock()
+        permissions = Permissions()
+        permissions.set(MEETING_COPY, True)
+        editor.hub = SimpleNamespace(meeting_store=self.store, permissions=permissions, root=Mock())
+        return editor
+
+    def test_copy_writes_exact_reviewed_minutes(self):
+        editor = self.make_editor()
+        with patch('aeris.meeting_ui.messagebox.askyesno', return_value=True):
+            editor.copy(self.item)
+        editor.hub.root.clipboard_clear.assert_called_once_with()
+        editor.hub.root.clipboard_append.assert_called_once_with(minutes(self.item))
+
+    def test_copy_cancels_when_confirmation_context_changes(self):
+        def replace_preview(editor):
+            editor.preview_window = Mock()
+
+        def restore_permission(editor):
+            editor.hub.permissions.set(MEETING_COPY, False)
+            editor.hub.permissions.set(MEETING_COPY, True)
+
+        def replace_store(editor):
+            editor.hub.meeting_store = MeetingStore()
+
+        def delete_record(editor):
+            editor.store.delete(self.item.id)
+
+        for change in (replace_preview, restore_permission, replace_store, delete_record):
+            with self.subTest(change=change.__name__):
+                editor = self.make_editor()
+
+                def confirm(*_args, **_kwargs):
+                    change(editor)
+                    return True
+
+                with patch('aeris.meeting_ui.messagebox.askyesno', side_effect=confirm):
+                    editor.copy(self.item)
+                editor.hub.root.clipboard_clear.assert_not_called()
+                editor.hub.root.clipboard_append.assert_not_called()
+
+    def test_copy_from_an_earlier_preview_does_not_request_confirmation(self):
+        editor = self.make_editor()
+        with patch('aeris.meeting_ui.messagebox.askyesno') as confirm:
+            editor.copy(self.item, Mock())
+        confirm.assert_not_called()
+        editor.hub.root.clipboard_clear.assert_not_called()

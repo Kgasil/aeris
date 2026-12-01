@@ -159,19 +159,22 @@ class MeetingWindow:
         self.close_preview(); item=self.store.get(self.selected_id); w=self.preview_window=tk.Toplevel(self.window); w.title('Prévia da ata salva'); w.geometry('620x520'); w.protocol('WM_DELETE_WINDOW',self.close_preview)
         f=ttk.Frame(w,padding=10); f.pack(fill='both',expand=True); t=tk.Text(f,wrap='word'); sb=ttk.Scrollbar(f,command=t.yview); t.configure(yscrollcommand=sb.set); sb.pack(side='right',fill='y'); t.pack(fill='both',expand=True); t.insert('1.0',minutes(item)); t.configure(state='disabled'); t.bind('<<Copy>>',lambda _:'break'); t.bind('<Control-c>',lambda _:'break'); t.bind('<Control-Insert>',lambda _:'break')
         actions=ttk.Frame(f); actions.pack(fill='x',pady=(6,0))
-        self.copy_button=ttk.Button(actions,text='Copiar ata revisada',command=lambda:self.copy(item)); self.copy_button.pack(side='left',fill='x',expand=True)
+        self.copy_button=ttk.Button(actions,text='Copiar ata revisada',command=lambda:self.copy(item,w)); self.copy_button.pack(side='left',fill='x',expand=True)
         ttk.Button(actions,text='Exportar ata em .txt',command=lambda:self.export_minutes(item,w)).pack(side='left',fill='x',expand=True,padx=(6,0))
         self.permissions_changed()
         from aeris.theme import apply_tree
         apply_tree(w,self.hub.settings.appearance.theme)
-    def export_minutes(self,item,window):
-        def is_current():
-            if (not self.window.winfo_exists() or self.preview_window is not window or not window.winfo_exists()
-                    or self.hub.meeting_store is not self.store or self.selected_id!=item.id or self.dirty()):
-                return False
-            try: return self.store.get(item.id) is item
-            except KeyError: return False
+    def preview_is_current(self, item, window):
+        if (window is None or not self.window.winfo_exists() or self.preview_window is not window
+                or not window.winfo_exists() or self.hub.meeting_store is not self.store
+                or self.selected_id != item.id or self.dirty()):
+            return False
+        try:
+            return self.store.get(item.id) is item
+        except KeyError:
+            return False
 
+    def export_minutes(self,item,window):
         def choose_path():
             return filedialog.asksaveasfilename(parent=window,title='Escolher destino da ata',initialfile='ata-revisada.txt',
                                                 defaultextension='.txt',filetypes=[('Texto UTF-8','*.txt')],confirmoverwrite=False)
@@ -182,7 +185,8 @@ class MeetingWindow:
                                        'Pessoas com acesso à pasta podem ler o arquivo e outros aplicativos podem sincronizá-lo.\n\n'+str(path),parent=window)
 
         try:
-            result=export_reviewed_minutes(item,is_current=is_current,choose_path=choose_path,confirm=confirm)
+            result=export_reviewed_minutes(item,is_current=lambda:self.preview_is_current(item,window),
+                                           choose_path=choose_path,confirm=confirm)
         except FileExistsError:
             self.status.set('Já existe um item com esse nome. Escolha um novo nome.'); return
         except ValueError as exc:
@@ -191,10 +195,19 @@ class MeetingWindow:
             self.status.set('Não foi possível gravar a ata. Confira a pasta e tente novamente.'); return
         if result is not None: self.status.set('Ata revisada exportada em .txt.')
 
-    def copy(self,item):
-        if self.preview_window is None or not self.preview_window.winfo_exists() or self.dirty() or self.selected_id!=item.id or self.store.get(item.id) is not item or not self.hub.permissions.allowed(MEETING_COPY): return
-        if not messagebox.askyesno('Copiar ata?','O clipboard pode manter informações pessoais. Confirma a cópia?',parent=self.preview_window): return
-        if not self.window.winfo_exists() or self.preview_window is None or not self.preview_window.winfo_exists() or self.dirty() or self.selected_id!=item.id or self.store.get(item.id) is not item or not self.hub.permissions.allowed(MEETING_COPY): return
+    def copy(self, item, window=None):
+        window = self.preview_window if window is None else window
+        permissions = self.hub.permissions
+        if not permissions.allowed(MEETING_COPY) or not self.preview_is_current(item, window):
+            return
+        revision = permissions.revision
+        if not messagebox.askyesno('Copiar ata?', 'O clipboard pode manter informações pessoais. Confirma a cópia?', parent=window):
+            return
+        if (self.hub.permissions is not permissions or permissions.revision != revision
+                or not self.preview_is_current(item, window)):
+            if self.window.winfo_exists():
+                self.status.set('A prévia ou a permissão mudou. Revise a ata novamente.')
+            return
         try: self.hub.root.clipboard_clear(); self.hub.root.clipboard_append(minutes(item))
         except tk.TclError: self.status.set('Falha ao copiar.'); return
         self.status.set('Ata copiada. Cole manualmente no destino.')

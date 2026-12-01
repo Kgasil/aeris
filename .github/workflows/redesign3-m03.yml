@@ -4,15 +4,19 @@ on:
     branches: [development/aeris-redesign-3]
     paths:
       - 'desktop/aeris/ai_setup.py'
+      - 'desktop/aeris/backup.py'
       - 'desktop/aeris/companion*.py'
       - 'desktop/aeris/experience.py'
       - 'desktop/aeris/external*.py'
       - 'desktop/aeris/model_*.py'
+      - 'desktop/aeris/screen_context.py'
       - 'desktop/aeris/permissions.py'
       - 'desktop/aeris/permissions_ui.py'
       - 'desktop/aeris/feedback_ui.py'
       - 'desktop/tests/test_feedback_ui.py'
       - 'desktop/tests/test_model*.py'
+      - 'desktop/tests/test_backup.py'
+      - 'desktop/tests/test_vision_transport.py'
       - 'desktop/tests/test_external*.py'
       - '.github/workflows/redesign3-m03.yml'
   workflow_dispatch:
@@ -42,7 +46,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Python compilation failed' }
             python -m unittest discover -s tests -v 2>&1 | Tee-Object -FilePath ../evidence/m03-tests.log
             if ($LASTEXITCODE -ne 0) { throw 'Desktop tests failed' }
-            if (Select-String -Path ../evidence/m03-tests.log -Pattern 'Exception in Tkinter callback|invalid command name|Tcl_AsyncDelete' -Quiet) {
+            if (Select-String -Path ../evidence/m03-tests.log -Pattern 'Exception in Tkinter callback|invalid command name|Tcl_AsyncDelete|application has been destroyed' -Quiet) {
               throw 'Tk lifecycle error'
             }
           } finally { Pop-Location }
@@ -53,3 +57,16 @@ jobs:
           name: aeris-m03-source-${{ github.sha }}
           path: evidence/m03-tests.log
           if-no-files-found: warn
+  portable-transport-and-backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.14.10'
+      - name: Verify loopback cancellation and exclusive backup publication
+        working-directory: desktop
+        run: python -m unittest -v tests.test_companion tests.test_vision_transport tests.test_backup

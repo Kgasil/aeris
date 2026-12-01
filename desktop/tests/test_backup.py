@@ -1,8 +1,9 @@
+import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-import json
 from aeris.backup import BackupService, parse
 from aeris.settings import Settings, Appearance
 from aeris.permissions import Permissions, CREATE_BACKUP, RESTORE_BACKUP
@@ -40,6 +41,30 @@ class BackupTests(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(),original)
         self.settings.set_appearance(Appearance()); self.settings.set_module('Vault',True)
         self.service.restore(self.path,'Aparência'); self.assertEqual(self.settings.appearance.theme,'Escuro'); self.assertTrue(self.settings.vault_enabled)
+    def test_failed_flush_leaves_backup_destination_unpublished(self):
+        def fail_flush(_):
+            self.assertFalse(self.path.exists())
+            raise OSError('Falha de gravação simulada')
+
+        with patch('aeris.backup.os.fsync', side_effect=fail_flush):
+            with self.assertRaisesRegex(OSError, 'Falha de gravação simulada'):
+                self.service.create(self.path)
+        self.assertFalse(self.path.exists())
+        self.assertEqual(list(self.folder.glob('.backup-*')), [])
+
+    def test_create_preserves_destination_claimed_while_staging(self):
+        fsync = os.fsync
+
+        def create_competing_file(descriptor):
+            fsync(descriptor)
+            with self.path.open('xb') as competing:
+                competing.write(b'Arquivo concorrente ficticio')
+
+        with patch('aeris.backup.os.fsync', side_effect=create_competing_file):
+            with self.assertRaises(FileExistsError):
+                self.service.create(self.path)
+        self.assertEqual(self.path.read_bytes(), b'Arquivo concorrente ficticio')
+        self.assertEqual(list(self.folder.glob('.backup-*')), [])
     def test_hash_corruption_and_unknown_target(self):
         self.seed(); self.service.create(self.path); before=self.vault.path.read_bytes()
         data=json.loads(self.path.read_bytes()); data['items']['Vault']['sha256']='0'*64; self.path.write_text(json.dumps(data))

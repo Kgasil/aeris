@@ -44,24 +44,34 @@ def parse(raw):
     if not items: raise ValueError('Backup vazio.')
     return items
 
-def create_exclusive(path, data):
-    path = Path(path)
-    # Do not delete a pre-existing file if opening fails.
-    f = path.open('xb')
-    try:
-        with f:
-            f.write(data); f.flush(); os.fsync(f.fileno())
-    except BaseException:
-        path.unlink(missing_ok=True); raise
-
-def atomic_replace(path, data):
+@contextmanager
+def _staged_write(path, data, prefix):
     temp = None
     try:
-        with tempfile.NamedTemporaryFile(dir=path.parent, prefix='.restore-', delete=False) as f:
-            temp = Path(f.name); f.write(data); f.flush(); os.fsync(f.fileno())
-        os.replace(temp, path)
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=prefix, delete=False) as f:
+            temp = Path(f.name)
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        yield temp
     finally:
-        if temp is not None: temp.unlink(missing_ok=True)
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def create_exclusive(path, data):
+    path = Path(path)
+    with _staged_write(path, data, '.backup-') as temp:
+        if os.name == 'nt':
+            os.rename(temp, path)
+        else:
+            # POSIX rename can overwrite a competing destination.
+            os.link(temp, path)
+
+
+def atomic_replace(path, data):
+    with _staged_write(path, data, '.restore-') as temp:
+        os.replace(temp, path)
 
 class BackupService:
     def __init__(self, settings, permissions, backend=None):

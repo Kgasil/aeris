@@ -10,8 +10,8 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Diagnóstico nativo e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
-| M06 | Pergunta por texto e exportação revisada de atas em fonte | [Relatório](redesign-3-m06-evidence.md). Captura, visão, transcrição real e homologação completa dos dez fluxos continuam abertas. |
-| M07 | Painel de privacidade, acessos em lote e guias em fonte | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
+| M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
+| M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR em fonte | [Relatório](redesign-3-m08-evidence.md). Validação de usabilidade, tradução dos guias e revisão pelo responsável pendentes. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |

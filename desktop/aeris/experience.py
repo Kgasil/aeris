@@ -104,6 +104,7 @@ class Conversation(CompanionWindow):
         self.voice_test_feedback=None
         self.voice_events=queue.Queue(); self.voice_capture_job=None; self.voice_capture_state='preparing'; self.voice_level=0; self.voice_partial=''; self.voice_cancel=None
         self.vision=VisionSession(); self.vision_timer=None; self.vision_expiry=None; self.vision_badge=None
+        self.vision_request_cancel=None
         self.vision_phase='idle'; self.vision_pending=None; self.vision_answer=''; self.vision_message=''; self.screen_stamp=None
         self.session=CopilotSession(hub); self.action_input=None; self.screen=None; self.photo=None
         self.capture_timer=None; self.screen_question=None; self.visual_invalid=False; self.meeting_active=False
@@ -953,7 +954,9 @@ class Conversation(CompanionWindow):
             self.stop_vision('Acompanhamento encerrado: permissão revogada.')
         if not self.hub.permissions.allowed(COMPANION_CHAT):
             self.ai_hint=None; self.update_hint()
-            if self.busy and self.kind=='vision': super().stop()
+            if self.busy and self.kind=='vision':
+                self.cancel_vision_request()
+                super().stop()
         if not self.hub.permissions.allowed(COMPANION_MIC):
             self.detach_question()
             if self.busy and self.kind=='visual_question': super().stop()
@@ -1143,6 +1146,17 @@ class Conversation(CompanionWindow):
         if not self.panel_visible() or self.busy or self.vision_phase not in ('compose','review'): return
         self.panel_reset_question('Pergunta descartada. Nenhuma imagem enviada.')
 
+    def start_vision_request(self,model,question,image,*,kind):
+        cancel=threading.Event()
+        if not self.start(COMPANION_SCREEN,lambda:(question,describe_screen(model,question,image,cancel=cancel)),kind=kind):
+            return False
+        self.vision_request_cancel=cancel
+        return True
+
+    def cancel_vision_request(self):
+        if self.vision_request_cancel is not None:
+            self.vision_request_cancel.set()
+
     def panel_send(self):
         pending=self.vision_pending
         if not self.panel_visible() or self.busy or self.vision_phase!='review' or pending is None: return
@@ -1155,7 +1169,7 @@ class Conversation(CompanionWindow):
                 or not self.hub.permissions.allowed(COMPANION_CHAT)
                 or (pending.requires_mic and not self.hub.permissions.allowed(COMPANION_MIC))): return
         self.vision_phase='analysis'
-        if self.start(COMPANION_SCREEN,lambda:(question,describe_screen(pending.model,question,pending.image)),kind='panel_analysis'):
+        if self.start_vision_request(pending.model,question,pending.image,kind='panel_analysis'):
             self.vision_message='Analisando a imagem revisada…'
         else: self.vision_phase='review'
         self.refresh()
@@ -1196,6 +1210,7 @@ class Conversation(CompanionWindow):
             self.window.after_cancel(self.vision_expiry); self.vision_expiry=None
         self.stop_vision('Limite de acompanhamento atingido. Última captura disponível para revisão.')
     def stop_vision(self,message='Acompanhamento encerrado. Última captura disponível para revisão.'):
+        self.cancel_vision_request()
         self.vision.stop()
         self.vision_pending=None; self.vision_phase='idle'; self.vision_answer=''; self.vision_message=''
         if self.busy and self.kind=='panel_listen': self.clear_voice_feedback()
@@ -1248,6 +1263,7 @@ class Conversation(CompanionWindow):
             if not self.start(COMPANION_SCREEN,lambda:read_capture(p),kind='screen'): p.kill(); self.process=None; self.hub.root.deiconify()
         except (OSError,PermissionError): self.hub.root.deiconify(); self.status.set('Captura indisponível.'); self.refresh()
     def discard_screen(self):
+        self.cancel_vision_request()
         self.detach_question()
         if self.vision.active: self.stop_vision()
         self.screen=None; self.photo=None; self.screen_stamp=None
@@ -1316,7 +1332,7 @@ class Conversation(CompanionWindow):
         if not ask_confirmation(self.hub.root,self.hub.settings.appearance.theme,'Enviar captura?', 'Enviar apenas esta imagem revisada e a pergunta ao modelo de visão local? Não inclui histórico ou outros arquivos.'): return
         if self.screen is not raw or revision!=self.hub.permissions.revision or model!=self.active_model('vision') or question!=(self.input.get('1.0','end-1c').strip() or 'Explique o que aparece nesta imagem e como posso continuar.') or not self.hub.permissions.allowed(COMPANION_CHAT): return
         if not self.idle() or not self.hub.permissions.allowed(COMPANION_SCREEN): return
-        if self.start(COMPANION_SCREEN,lambda:(question,describe_screen(model,question,raw)),kind='vision'):
+        if self.start_vision_request(model,question,raw,kind='vision'):
             self.detach_question(completed=True); self.input.delete('1.0','end')
             self.status.set('Analisando uma captura, não a tela ao vivo…')
     def append_answer(self):
@@ -1515,6 +1531,7 @@ class Conversation(CompanionWindow):
             self.stream_pending=None; self.stream_partial=''; self.draw()
         if self.setup_cancel is not None: self.setup_cancel.set()
         if self.measure_cancel is not None: self.measure_cancel.set()
+        self.cancel_vision_request()
         self.detach_question()
         if self.vision.active: self.stop_vision()
         if self.voice.active: self.stop_voice()
@@ -1556,6 +1573,7 @@ class Conversation(CompanionWindow):
         except queue.Empty: self.schedule_poll(); return
         self.busy=False; self.process=None
         kind=self.kind
+        if kind in ('vision','panel_analysis'): self.vision_request_cancel=None
         if kind=='screen': self.hub.root.deiconify()
         valid=job==self.job and self.hub.permissions.allowed(self.cap)
         if kind in ('voice_listen','voice_dictation','panel_listen','meeting_mic'): self.clear_voice_feedback()
@@ -1698,6 +1716,7 @@ class Conversation(CompanionWindow):
     def destroyed(self,event):
         if event.widget is self.window:
             self.closed=True; self.meeting_active=False
+            self.cancel_vision_request()
             self.voice_test_feedback=None
             if self.voice_cancel is not None: self.voice_cancel.set()
             if self.stream_cancel is not None: self.stream_cancel.set()

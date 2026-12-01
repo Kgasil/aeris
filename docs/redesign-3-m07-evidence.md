@@ -17,3 +17,8 @@ Reverter o controle e os testes em conjunto. A autorização em lote é descarta
 - Os 30 guias de Comunicação, Inteligência, Aprendizado, Negócios, Arquivos e Segurança foram ampliados em PT-BR. Com os 20 de M05, todos os 50 IDs do catálogo têm guia detalhado. Os guias descrevem pré-requisitos, operação, resultados e diagnóstico. Traduções completas e homologação por leitor de tela continuam abertas.
 - A regressão local focal de exportação, guias, privacidade e permissões passou em 46 de 47 testes. O único ignorado exige privilégio de criação de link simbólico. A captura do painel usa dados fictícios e apenas a janela Aeris. [Painel de privacidade](../integration-evidence/redesign3-m07/painel-privacidade.png)
 - A regressão hospedada confirmou [72255ef](https://github.com/Kgasil/aeris/commit/72255efa89a7b0b2b068120a5529b9ab4dd2512d). Foram descobertos 685 testes, 681 passaram e quatro foram ignorados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46509549329)
+
+## Publicação de arquivo de backup
+
+- A criação de backup e das cópias de recuperação escreve e sincroniza os bytes num arquivo temporário na própria pasta. Só então publica o nome definitivo de forma exclusiva. Se a operação falhar, remove o temporário. Se outro aplicativo criar o destino, preserva o arquivo concorrente.
+- Dois testes reproduziram a publicação prematura e a perda de um destino concorrente com a implementação anterior. Após o ajuste, passaram. A regressão focal de backup, cofres e armazenamento em Windows aprovou 44 de 46 testes, com dois dependentes de outra plataforma ignorados. Os dados protegidos da suíte são fictícios. O ramo POSIX requer um sistema de arquivos com suporte a links físicos e ficou sem execução nativa nesta rodada.

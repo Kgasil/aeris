@@ -3,12 +3,11 @@ import http.client
 import json
 import re
 import os
-import socket
 import subprocess
-import threading
 import time
 from pathlib import Path
 from aeris.safe_input import strict_json
+from aeris.model_http import make_response_interruptible
 from aeris.ai_setup import local_port
 
 MAX_MESSAGE=4000
@@ -23,18 +22,6 @@ def validate_message(text):
     if not isinstance(text,str) or not text.strip() or len(text)>MAX_MESSAGE or '\0' in text:
         raise ValueError('Digite de 1 a 4.000 caracteres válidos.')
     return text.strip()
-
-def watch_stream_connection(connection, request_socket, cancel, finished, deadline):
-    """Wake a blocked streaming HTTP read on cancellation or overall timeout."""
-    while not finished.wait(0.05):
-        if not (cancel is not None and cancel.is_set()) and time.monotonic() < deadline:
-            continue
-        active_socket = request_socket[0] or connection.sock
-        if active_socket is not None:
-            try:
-                active_socket.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
 
 def chat(model, history, text, *, connection_factory=http.client.HTTPConnection, system=SYSTEM,
          on_chunk=None, cancel=None, keep_warm=True, on_metrics=None):
@@ -57,16 +44,12 @@ def chat(model, history, text, *, connection_factory=http.client.HTTPConnection,
     body=json.dumps(dict(model=model,messages=messages,stream=streaming,keep_alive='2m' if streaming and keep_warm else 0,options={'num_predict':512,'num_ctx':4096}),ensure_ascii=True).encode()
     # Fixed loopback endpoint, no proxies, redirects, custom host or tool calls.
     conn=connection_factory('127.0.0.1',local_port(),timeout=STREAM_WAIT_SECONDS if streaming else 45)
-    finished = threading.Event()
     deadline = time.monotonic() + STREAM_WAIT_SECONDS
-    request_socket = [None]
+    response = None
     try:
         if streaming:
-            threading.Thread(target=watch_stream_connection,
-                             args=(conn, request_socket, cancel, finished, deadline), daemon=True).start()
+            make_response_interruptible(conn, cancel, deadline)
         conn.request('POST','/api/chat',body,{'Content-Type':'application/json'})
-        if streaming:
-            request_socket[0] = conn.sock
         response=conn.getresponse()
         if response.status!=200: raise OSError('Servidor local não respondeu com sucesso. Confira o modelo instalado.')
         if streaming: return read_stream(response,on_chunk,cancel,on_metrics=on_metrics,deadline=deadline)
@@ -84,7 +67,8 @@ def chat(model, history, text, *, connection_factory=http.client.HTTPConnection,
             raise TimeoutError('Tempo limite da resposta atingido.') from None
         raise
     finally:
-        finished.set()
+        if isinstance(response, http.client.HTTPResponse):
+            response.close()
         conn.close()
 
 def read_stream(response,on_chunk,cancel=None,*,on_metrics=None,deadline=None):

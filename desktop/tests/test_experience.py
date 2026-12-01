@@ -249,12 +249,38 @@ class ExperienceTests(unittest.TestCase):
                 return True
             with patch('aeris.experience.ask_permission',return_value=True),patch.object(self.ui,'start',side_effect=start):
                 self.ui.vision_send_button.invoke()
-            analyze.assert_called_once_with(pending.model,'Pergunta fictícia',pending.image)
+            analyze.assert_called_once_with(pending.model,'Pergunta fictícia',pending.image,
+                                            cancel=self.ui.vision_request_cancel)
             self.assertIs(analyze.call_args.args[2],pending.image)
             self.ui.panel_result('panel_analysis',True,True,saved[0])
             self.assertEqual(self.ui.vision_answer,'Resposta fictícia')
             mic.assert_not_called()
             self.ui.stop_vision()
+
+    def test_revoking_model_permission_interrupts_active_vision_request(self):
+        self.open_synthetic_screen_panel()
+        self.ui.vision_type_button.invoke()
+        self.ui.vision_panel_text.insert('1.0','Pergunta fictícia')
+        self.ui.vision_send_button.invoke()
+
+        def start(cap, work, kind):
+            self.ui.busy=True
+            self.ui.cap=cap
+            self.ui.kind=kind
+            return True
+
+        with patch('aeris.experience.ask_permission',return_value=True),patch.object(self.ui,'start',side_effect=start):
+            self.ui.vision_send_button.invoke()
+        job=self.ui.job
+        cancel=self.ui.vision_request_cancel
+        self.assertFalse(cancel.is_set())
+        self.h.permissions.set(COMPANION_CHAT,False)
+        self.assertTrue(cancel.is_set())
+        self.assertFalse(self.ui.vision.active)
+        self.ui.results.put((job,False,None))
+        self.ui.poll()
+        self.assertFalse(self.ui.busy)
+        self.assertIsNone(self.ui.vision_request_cancel)
 
     def test_typed_screen_panel_discards_on_cancel_model_change_or_screen_revocation(self):
         self.open_synthetic_screen_panel()
