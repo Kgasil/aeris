@@ -12,7 +12,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
-| M08 | Feedback e 50 guias PT-BR, EN e ES em fonte | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
+| M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional verificada em Chromium | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
@@ -41,3 +41,8 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 ## Checkpoint da prévia institucional
 
 - Em [c770eac](https://github.com/Kgasil/aeris/commit/c770eac4facb431d6ae9b3e5e421c51fa7126ceb), a prévia preserva o endereço de preparação de IA usado pela página pública de distribuição. O runner Ubuntu confirmou as nove combinações de idioma e tamanho de tela no Chromium, o atalho de foco, o feedback local e o endereço fixo da issue pública. [Workflow do site](https://github.com/Kgasil/aeris/actions/runs/46562397815)
+
+## Checkpoint de guias e preferências
+
+- Em [f1b4e76](https://github.com/Kgasil/aeris/commit/f1b4e7678c4eeb30a2d84d467451571143e705aa), a Biblioteca oferece os 50 guias nos três idiomas. A janela de Aparência preserva as mudanças independentes de favoritos. O [ensaio de compatibilidade](redesign-3-m07-evidence.md#preferências-e-perfil-anterior) registrou a leitura de um perfil fictício 2.0 e o procedimento de retorno para Checklist com prazos.
+- O Windows hospedado aprovou 696 de 700 testes, com quatro ignorados, e os 51 roteiros do Desktop. O Ubuntu aprovou 26 de 27 testes focais, com um ignorado. O workflow de instalação também passou e gerou uma captura do guia de Checklist. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46562947119) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46562946983) · [Captura](https://github.com/Kgasil/aeris/actions/runs/46562947009/artifacts/15446806641)
