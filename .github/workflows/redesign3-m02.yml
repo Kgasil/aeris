@@ -8,6 +8,7 @@ on:
       - 'desktop/aeris/experience.py'
       - 'desktop/aeris/redesign3.py'
       - 'desktop/aeris/appearance_ui.py'
+      - 'desktop/aeris/tool_library_ui.py'
       - 'desktop/tests/test_setup_lifecycle*.py'
       - '.github/workflows/redesign3-m02.yml'
   workflow_dispatch:
@@ -41,7 +42,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) {throw 'M02 tests failed'}
             if (Select-String -Path "$e/*.log" -Pattern 'Exception in Tkinter callback|main thread is not in main loop|Tcl_AsyncDelete' -Quiet) {throw 'Tk lifecycle error'}
           } finally {Pop-Location}
-      - name: Read-only speech diagnostics and real UI captures with synthetic installation state
+      - name: Read-only speech diagnostics and UI captures with synthetic data
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -52,6 +53,7 @@ jobs:
           import json,os,tempfile,time,tkinter as tk,threading
           from pathlib import Path
           from unittest.mock import patch
+          from aeris.experience_help import HELP
           from aeris.redesign3 import RedesignHub
           from aeris.settings import Settings
           from aeris.screen_context import capture_process,read_capture
@@ -108,7 +110,17 @@ jobs:
               hub.toggle_theme();hub.navigate("home");root.update()
               w=hub.open_lifecycle();w.window.geometry("660x650+60+25")
               capture("m02-setup-light.png",w.window)
-              w.close();root.destroy()
+              w.close()
+              hub.toggle_theme()
+              hub.navigate("catalog")
+              root.update()
+              library=hub.library
+              library.show_guide("Checklist", "Checklist", *HELP["Checklist"])
+              guide=next(child for child in library.winfo_children() if isinstance(child,tk.Toplevel))
+              guide.geometry("505x490+215+95")
+              capture("m08-guia-checklist.png",guide)
+              guide.destroy()
+              root.destroy()
           '@ | python -
             if ($LASTEXITCODE -ne 0) {throw 'Native capture failed'}
           } finally {Pop-Location}

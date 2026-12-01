@@ -1,4 +1,5 @@
 """Preferências com prévia local e aplicação explícita."""
+from dataclasses import asdict, replace
 import tkinter as tk
 from aeris.window_lifecycle import trace_window
 from tkinter import ttk,messagebox
@@ -12,6 +13,7 @@ class AppearanceWindow:
         self.window.transient(hub.root); self.window.geometry('620x650'); self.window.minsize(450,420)
         self.window.protocol('WM_DELETE_WINDOW',self.close); self.window.bind('<Escape>',lambda _:self.close())
         p=hub.settings.appearance
+        self.initial = p
         self.corner=tk.StringVar(self.window,p.corner); self.panel=tk.StringVar(self.window,p.panel_size)
         self.icon=tk.IntVar(self.window,p.icon_size); self.opacity=tk.IntVar(self.window,p.opacity)
         self.enabled=tk.BooleanVar(self.window,p.quick_enabled); self.floating=tk.BooleanVar(self.window,p.floating_enabled); self.topmost=tk.BooleanVar(self.window,p.floating_topmost)
@@ -116,15 +118,27 @@ class AppearanceWindow:
             c.create_oval(cx-r,cy-r,cx+r,cy+r,fill='#285640',outline='')
             for dy in (-.35,0,.35): c.create_line(cx-r*.6,cy+r*dy,cx,cy+r*(dy-.25),cx+r*.6,cy+r*dy,smooth=True,fill='#DCEFE3',width=2)
     def reset(self):
+        self.initial = self.hub.settings.appearance
         p=Appearance()
         for var,v in zip((self.corner,self.icon,self.panel,self.opacity,self.enabled,self.floating,self.topmost),(p.corner,p.icon_size,p.panel_size,p.opacity,p.quick_enabled,p.floating_enabled,p.floating_topmost)): var.set(v)
         self.theme.set(p.theme); self.favorites_only.set(p.favorites_only)
         for name,var in self.favorites.items(): var.set(name in p.favorites)
+    def edited_preferences(self, current):
+        draft = asdict(self.values())
+        selected = draft.pop('favorites')
+        original = self.initial.favorites
+        changes = {name: value for name, value in draft.items() if value != getattr(self.initial, name)}
+        # The library can update favorites while the window is open.
+        kept = tuple(name for name in current.favorites if name not in original or name in selected)
+        added = tuple(name for name in selected if name not in original and name not in kept)
+        return replace(current, **changes, favorites=kept + added)
+
     def close(self):
-        if self.values()==self.hub.settings.appearance or messagebox.askyesno('Descartar?','Descartar mudanças não salvas?',parent=self.window): self.window.destroy()
+        current = self.hub.settings.appearance
+        if self.edited_preferences(current)==current or messagebox.askyesno('Descartar?','Descartar mudanças não salvas?',parent=self.window): self.window.destroy()
     def save(self):
         previous=self.hub.settings.appearance
-        try: self.hub.settings.set_appearance(self.values())
+        try: self.hub.settings.set_appearance(self.edited_preferences(previous))
         except (OSError,ValueError): messagebox.showerror('Aeris','Não foi possível salvar preferências.',parent=self.window); return
         if not previous.floating_enabled and self.hub.settings.appearance.floating_enabled: self.hub.spotlight_hidden=False
         self.hub.apply_appearance(); self.window.destroy()

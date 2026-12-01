@@ -9,3 +9,8 @@ Estado em 30/11/2026: incremento de código-fonte. A homologação de usabilidad
 - A regressão hospedada confirmou o código de [b39ee36](https://github.com/Kgasil/aeris/commit/b39ee361b54d86099286559fdcfd2c5296331fef). 671 testes descobertos, 667 passaram e quatro foram ignorados. [Workflow do Desktop](https://github.com/Kgasil/aeris/actions/runs/46472214198)
 
 Reverter a janela, o acesso em Configurações e a integração com a limpeza de sessão como unidade.
+
+## Guias das ferramentas
+
+- Em **Ferramentas → Como usar**, o seletor abre os 50 guias em português do Brasil, inglês ou espanhol. A escolha vale enquanto a biblioteca está aberta. Cada guia cobre finalidade, requisitos, operação, resultado e diagnóstico. Os nomes de controles citados acompanham o que está nas telas atuais.
+- A checagem local sem interface aprovou 13 testes de catálogo, busca e conteúdo dos guias. A cobertura inclui correspondência dos IDs nos três idiomas e as cinco seções de cada guia. A localização das demais telas e a homologação de usabilidade permanecem em aberto.

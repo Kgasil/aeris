@@ -1,4 +1,4 @@
-"""Contract for the second set of Desktop tool guides."""
+"""Coverage and localization contract for Desktop tool guides."""
 from dataclasses import fields
 import unittest
 
@@ -25,5 +25,17 @@ class ToolGuidesNextTests(unittest.TestCase):
                     self.assertTrue(value.isprintable())
 
     def test_library_has_detailed_guides_for_every_registered_tool(self):
-        from aeris.tool_library_ui import ALL_GUIDES
-        self.assertEqual(set(ALL_GUIDES), {module.name for module in load_catalog()})
+        from aeris.tool_library_ui import GUIDE_LABELS, GUIDES_BY_LANGUAGE
+
+        expected = {module.name for module in load_catalog()}
+        self.assertEqual(set(GUIDES_BY_LANGUAGE), {'Português (Brasil)', 'English', 'Español'})
+        self.assertEqual(GUIDE_LABELS.keys(), GUIDES_BY_LANGUAGE.keys())
+        for language, guides in GUIDES_BY_LANGUAGE.items():
+            self.assertEqual(set(guides), expected, language)
+            for name, guide in guides.items():
+                with self.subTest(language=language, tool=name):
+                    self.assertIsInstance(guide, Guide)
+                    for field in fields(guide):
+                        text = getattr(guide, field.name)
+                        self.assertTrue(text.strip() and text.isprintable())
+                        self.assertEqual(len({getattr(group[name], field.name) for group in GUIDES_BY_LANGUAGE.values()}), 3)

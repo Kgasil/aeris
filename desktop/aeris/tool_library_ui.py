@@ -6,9 +6,27 @@ from aeris.experience_help import HELP
 from aeris.settings import FAVORITES
 from aeris.theme import PALETTES, TYPE, apply_tree
 from aeris.tool_guides import GUIDES
+from aeris.tool_guides_i18n import ENGLISH, SPANISH
 from aeris.tool_guides_next import NEXT_TOOL_GUIDES
+from aeris.tool_guides_next_i18n import NEXT_ENGLISH, NEXT_SPANISH
 
 ALL_GUIDES = GUIDES | NEXT_TOOL_GUIDES
+GUIDES_BY_LANGUAGE = {
+    'Português (Brasil)': ALL_GUIDES,
+    'English': ENGLISH | NEXT_ENGLISH,
+    'Español': SPANISH | NEXT_SPANISH,
+}
+GUIDE_LABELS = {
+    'Português (Brasil)': ('Idioma do guia', 'Fechar', (
+        'Quando usar', 'Antes de começar', 'Passo a passo', 'O que acontece', 'Se algo falhar',
+    )),
+    'English': ('Guide language', 'Close', (
+        'When to use it', 'Before you begin', 'Steps', 'What happens', 'If something goes wrong',
+    )),
+    'Español': ('Idioma de la guía', 'Cerrar', (
+        'Cuándo usarla', 'Antes de empezar', 'Pasos', 'Qué sucede', 'Si algo falla',
+    )),
+}
 
 
 class ToolLibrary(ttk.Frame):
@@ -31,6 +49,7 @@ class ToolLibrary(ttk.Frame):
         self.open_buttons={}
         self.card_labels={}
         self.columns=1
+        self.guide_language = 'Português (Brasil)'
 
         heading=ttk.Label(self,text='Biblioteca de ferramentas',font=TYPE['title'],anchor='center')
         heading.pack(fill='x',pady=(0,10))
@@ -160,12 +179,19 @@ class ToolLibrary(ttk.Frame):
         frame=ttk.Frame(window,padding=18)
         frame.pack(fill='both',expand=True)
         ttk.Label(frame,text=label,font=TYPE['detail'],wraplength=360).pack(fill='x')
-        guide=ALL_GUIDES.get(name)
-        close=ttk.Button(frame,text='Fechar',command=window.destroy)
-        close.pack(side='bottom',anchor='e',pady=(6,0))
-        if guide:
+        if name in ALL_GUIDES:
             window.geometry('505x490')
             window.minsize(390,360)
+            languages = ttk.Frame(frame)
+            languages.pack(fill='x', pady=(8, 0))
+            caption = ttk.Label(languages)
+            caption.pack(side='left', padx=(0, 8))
+            selector = ttk.Combobox(languages, values=tuple(GUIDES_BY_LANGUAGE), state='readonly', width=18)
+            selector.set(self.guide_language)
+            selector.pack(side='left')
+
+            close = ttk.Button(frame, command=window.destroy)
+            close.pack(side='bottom', anchor='e', pady=(6, 0))
             body=ttk.Frame(frame)
             body.pack(fill='both',expand=True,pady=(8,0))
             text=tk.Text(body,wrap='word',width=1,height=1,padx=12,pady=8,font=TYPE['body'],takefocus=True)
@@ -174,18 +200,32 @@ class ToolLibrary(ttk.Frame):
             text.configure(yscrollcommand=scrollbar.set)
             text.pack(side='left',fill='both',expand=True)
             text.tag_configure('heading',font=TYPE['subtitle'])
-            text.insert('end',description+'\n\n')
-            for heading, content in (
-                    ('Quando usar', guide.when), ('Antes de começar', guide.needs),
-                    ('Passo a passo', guide.steps), ('O que acontece', guide.result),
-                    ('Se algo falhar', guide.troubleshooting)):
-                text.insert('end',heading+'\n','heading')
-                text.insert('end',content+'\n\n')
-            text.configure(state='disabled')
+
+            def render_guide(_=None):
+                self.guide_language = selector.get()
+                guide = GUIDES_BY_LANGUAGE[self.guide_language][name]
+                caption_text, close_text, headings = GUIDE_LABELS[self.guide_language]
+                caption.configure(text=caption_text)
+                close.configure(text=close_text)
+                text.configure(state='normal')
+                text.delete('1.0', 'end')
+                if self.guide_language == 'Português (Brasil)':
+                    text.insert('end', description + '\n\n')
+                sections = (guide.when, guide.needs, guide.steps, guide.result, guide.troubleshooting)
+                for heading, section in zip(headings, sections):
+                    text.insert('end', heading + '\n', 'heading')
+                    text.insert('end', section + '\n\n')
+                text.configure(state='disabled')
+                text.yview_moveto(0)
+
+            selector.bind('<<ComboboxSelected>>', render_guide)
+            render_guide()
             text.bind('<Tab>',lambda event:self.guide_focus(event.widget.tk_focusNext()))
             text.bind('<Shift-Tab>',lambda event:self.guide_focus(event.widget.tk_focusPrev()))
             text.focus_set()
         else:
+            close = ttk.Button(frame, text='Fechar', command=window.destroy)
+            close.pack(side='bottom', anchor='e', pady=(6, 0))
             ttk.Label(frame,text=description,wraplength=360,justify='left').pack(fill='x',pady=(8,6))
             ttk.Label(frame,text=example,wraplength=360,justify='left').pack(fill='x',pady=(4,10))
             close.focus_set()

@@ -12,7 +12,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
-| M08 | Feedback e 50 guias PT-BR em fonte | [Relatório](redesign-3-m08-evidence.md). Validação de usabilidade, tradução dos guias e revisão pelo responsável pendentes. |
+| M08 | Feedback e 50 guias PT-BR, EN e ES em fonte | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional verificada em Chromium | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |

@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import ttk
 import unittest
 from unittest.mock import Mock
 
@@ -88,6 +89,41 @@ class ToolLibraryTests(unittest.TestCase):
         query=self.library.query
         self.library.destroy()
         query.set('inutilizado')
+
+    def test_guide_switches_language_and_remembers_choice_in_library(self):
+        def find_child(parent, kind):
+            for child in parent.winfo_children():
+                if isinstance(child, kind):
+                    return child
+                nested = find_child(child, kind)
+                if nested is not None:
+                    return nested
+            return None
+
+        library = self.library
+        library.show_guide('Convert', NAMES['Convert'], *HELP['Convert'])
+        self.root.update()
+        modal = next(child for child in library.winfo_children() if isinstance(child, tk.Toplevel))
+        selector = find_child(modal, ttk.Combobox)
+        body = find_child(modal, tk.Text)
+        close = find_child(modal, ttk.Button)
+        self.assertEqual(selector.get(), 'Português (Brasil)')
+        self.assertIn('Quando usar', body.get('1.0', 'end'))
+        for language, heading, action in (('English', 'Before you begin', 'Close'), ('Español', 'Antes de empezar', 'Cerrar')):
+            with self.subTest(language=language):
+                selector.set(language)
+                selector.event_generate('<<ComboboxSelected>>')
+                self.assertIn(heading, body.get('1.0', 'end'))
+                self.assertIn('200 cm', body.get('1.0', 'end'))
+                self.assertNotIn('Quando usar', body.get('1.0', 'end'))
+                self.assertEqual(str(body['state']), 'disabled')
+                self.assertEqual(str(close['text']), action)
+        close.invoke()
+        library.show_guide('Privacy', NAMES['Privacy'], *HELP['Privacy'])
+        self.root.update()
+        modal = next(child for child in library.winfo_children() if isinstance(child, tk.Toplevel))
+        self.assertEqual(find_child(modal, ttk.Combobox).get(), 'Español')
+        self.assertIn('Antes de empezar', find_child(modal, tk.Text).get('1.0', 'end'))
 
 
 if __name__=='__main__':

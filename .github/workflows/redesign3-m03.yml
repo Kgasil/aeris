@@ -3,21 +3,8 @@ on:
   push:
     branches: [development/aeris-redesign-3]
     paths:
-      - 'desktop/aeris/ai_setup.py'
-      - 'desktop/aeris/backup.py'
-      - 'desktop/aeris/companion*.py'
-      - 'desktop/aeris/experience.py'
-      - 'desktop/aeris/external*.py'
-      - 'desktop/aeris/model_*.py'
-      - 'desktop/aeris/screen_context.py'
-      - 'desktop/aeris/permissions.py'
-      - 'desktop/aeris/permissions_ui.py'
-      - 'desktop/aeris/feedback_ui.py'
-      - 'desktop/tests/test_feedback_ui.py'
-      - 'desktop/tests/test_model*.py'
-      - 'desktop/tests/test_backup.py'
-      - 'desktop/tests/test_vision_transport.py'
-      - 'desktop/tests/test_external*.py'
+      - 'desktop/aeris/**'
+      - 'desktop/tests/test_*.py'
       - '.github/workflows/redesign3-m03.yml'
   workflow_dispatch:
 permissions:
