@@ -16,7 +16,7 @@ Atualizado em 30/11/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M09 | Infraestrutura pendente | A aplicação exige repositório dedicado e privado, hospedagem autorizada e provedor de identidade. O repositório de validação tem outra finalidade. |
 | M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
 | M11 | Prévia institucional em fonte | [Relatório](redesign-3-m11-evidence.md). Site publicado provém de `main`. A revisão no navegador e a promoção da prévia continuam em aberto. |
-| M12 | A iniciar | Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação. |
+| M12 | Matriz de código-fonte registrada | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
 
 As validações físicas e os acessos externos permanecem em aberto. Incrementos de código-fonte independentes podem avançar com esse registro, preservando o fluxo anterior e as barreiras de publicação. O branch continua em desenvolvimento. Nenhuma avaliação de 90/100 foi atribuída.
 
