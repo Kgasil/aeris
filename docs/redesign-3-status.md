@@ -8,15 +8,15 @@ Atualizado em 01/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M01 | Fonte verificada | [Relatório](redesign-3-m01-evidence.md). Revisão visual, acessibilidade no cliente e viabilidade WebView pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
-| M04 | Diagnóstico nativo e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
+| M04 | Diagnóstico de reconexão verificado e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
 | M05 | Biblioteca, tarefas e guias em fonte | [Relatório](redesign-3-m05-evidence.md) e [matriz de 20 ferramentas](redesign-3-m05-matrix.md). Aceite visual e verificações no cliente pendentes. |
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
 | M09 | Base local verificada com identidades fictícias | [Relatório](redesign-3-m09-evidence.md). Repositório privado remoto, hospedagem e provedor de identidade pendentes. |
-| M10 | A iniciar | Depende da base e dos controles de acesso do M09. |
-| M11 | Prévia institucional verificada em Chromium | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
-| M12 | Matriz de código-fonte registrada | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
+| M10 | Estudo de capacidade dos 50 fluxos | [Registro local descrito em M09](redesign-3-m09-evidence.md). Implementação Web depende do aceite do M09. |
+| M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
+| M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
 
 As validações físicas e os acessos externos permanecem em aberto. Incrementos de código-fonte independentes podem avançar com esse registro, preservando o fluxo anterior e as barreiras de publicação. O branch continua em desenvolvimento. Nenhuma avaliação de 90/100 foi atribuída.
 
@@ -46,3 +46,9 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 
 - Em [f1b4e76](https://github.com/Kgasil/aeris/commit/f1b4e7678c4eeb30a2d84d467451571143e705aa), a Biblioteca oferece os 50 guias nos três idiomas. A janela de Aparência preserva as mudanças independentes de favoritos. O [ensaio de compatibilidade](redesign-3-m07-evidence.md#preferências-e-perfil-anterior) registrou a leitura de um perfil fictício 2.0 e o procedimento de retorno para Checklist com prazos.
 - O Windows hospedado aprovou 696 de 700 testes, com quatro ignorados, e os 51 roteiros do Desktop. O Ubuntu aprovou 26 de 27 testes focais, com um ignorado. O workflow de instalação também passou e gerou uma captura do guia de Checklist. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46562947119) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46562946983) · [Captura](https://github.com/Kgasil/aeris/actions/runs/46562947009/artifacts/15446806641)
+
+## Checkpoint de 01/12/2026
+
+- Site em `c7bfd2e`. O Chromium confirmou melhorias no feedback, inclusive com cores forçadas. O axe concluiu a auditoria de dez estados com zero violações e uma regra para revisão. A verificação complementar cobriu contraste nas duas capturas PT-BR. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46634257649)
+- Desktop em `8a819f7`. Passaram 702 de 706 testes no Windows e 51 de 51 roteiros, com quatro ignorados na regressão. O Ubuntu aprovou 26 de 27 casos. O diagnóstico mostra os padrões de uso geral e chamadas. O verificador de distribuição exige os SHA-256 do Defender para o instalador e o ZIP, e a confirmação explícita da integridade após a varredura. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46634642310) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46634642411)
+- A base Web local passou em 11 testes com identidades fictícias e ganhou um estudo de escopo dos 50 fluxos. A cópia do HTML aprovado segue pendente após conferir o artefato original de M01. [Web privada](redesign-3-m09-evidence.md) · [Referência visual](redesign-3-m01-evidence.md#recuperação-da-referência-visual)

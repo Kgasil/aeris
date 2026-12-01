@@ -1,0 +1,53 @@
+name: Aeris 3.0 WebView2 feasibility
+
+on:
+  push:
+    branches: [development/aeris-redesign-3]
+    paths:
+      - 'experiments/redesign3-webview2/**'
+      - '.github/workflows/redesign3-webview2.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-probe:
+    if: github.ref == 'refs/heads/development/aeris-redesign-3'
+    runs-on: windows-2022
+    timeout-minutes: 10
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile the isolated probe
+        working-directory: experiments/redesign3-webview2
+        run: |
+          dotnet --info
+          dotnet restore --source https://api.nuget.org/v3/index.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet restore failed' }
+          dotnet build --no-restore --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw 'Probe compilation failed' }
+      - name: Exercise three fresh profiles with a synthetic local document
+        working-directory: experiments/redesign3-webview2
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP 'aeris-webview2-evidence'
+          New-Item -ItemType Directory -Path $directory -Force | Out-Null
+          for ($sample = 1; $sample -le 3; $sample++) {
+            $report = Join-Path $directory "sample-$sample.json"
+            dotnet bin/Release/net8.0-windows/Aeris.WebView2.Probe.dll $report
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $report -PathType Leaf)) {
+              throw "Probe failed for sample $sample"
+            }
+            Get-Content -LiteralPath $report
+          }
+      - name: Retain measurements only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aeris-webview2-feasibility
+          path: ${{ runner.temp }}/aeris-webview2-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 14

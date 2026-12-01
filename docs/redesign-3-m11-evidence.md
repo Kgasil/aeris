@@ -31,6 +31,11 @@ Antes da promoção, conferir os fragmentos históricos adicionais que apontavam
 - O fluxo de feedback verificou estado vazio, conteúdo literal, foco na prévia, cópia explícita, invalidação após edição e ausência de dados em cookies, armazenamento local e armazenamento de sessão. O teste interceptou o endereço da issue pública e confirmou que a requisição planejada era GET para a URL fixa sem texto nem referenciador. Nenhum relato foi enviado. [Capturas de desktop e celular em PT-BR](https://github.com/Kgasil/aeris/actions/runs/46562397815/artifacts/15446601152)
 - A conferência de fonte passou com 28 IDs, 74 chaves de interface e três idiomas. A revisão humana de contraste, leitor de tela, texto público e promoção segue aberta.
 
+## Acessibilidade do feedback
+
+- Em [c7bfd2e](https://github.com/Kgasil/aeris/commit/c7bfd2e9d43649024624c52d830ff4f273e51702), o status do formulário permanece disponível à tecnologia assistiva, a prévia tem região nomeada e o seletor preserva o indicador nativo em cores forçadas. O teste em Chromium confirmou foco, revisão e o controle em alto contraste. O axe-core 4.14.0 registrou 31 regras aprovadas, zero violações e uma regra de contraste para revisão em cada um dos dez estados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46634257649) · [Relatórios e capturas](https://github.com/Kgasil/aeris/actions/runs/46634257649/artifacts/15480282488)
+- Os relatórios sinalizaram os mesmos sete elementos para revisão de contraste. A inspeção das capturas PT-BR de desktop e celular e o cálculo conservador de luminância encontraram mínimo de 4,99:1 no texto do selo e 4,91:1 no título. O texto do seletor chegou a 14,10:1 e sua borda interna a 3,16:1. O exame abrange as duas capturas em português. A revisão dos demais enquadramentos e idiomas e o percurso em leitor de tela continuam abertos. [Contraste de texto](https://www.w3.org/WAI/WCAG22/Techniques/general/G18) · [Contraste de texto grande](https://www.w3.org/WAI/WCAG22/Techniques/general/G145)
+
 ## Próximas validações e reversão
 
 Antes de promover a prévia, revisar as capturas de celular e desktop, completar o percurso assistivo com leitor de tela, auditar redirecionamentos e links antigos de distribuição e aprovar o texto público. Qualquer link de login depende do serviço privado autenticado aprovado.

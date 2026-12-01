@@ -14,5 +14,9 @@ Use native Tk/ttk outer shell as current functional baseline because existing Ex
 
 Browser concept offers rounded cards and adaptive layout; native shell still has rectangular controls and does not yet reach full visual fidelity. Windows runner detected WebView2 runtime 131.0.2903.86, but runtime presence does not prove wrapper compatibility, sandboxed host bridge, licensing, memory, startup or installer integration. No native web bridge or new dependencies installed. Do not choose framework migration solely from browser demo timings. Future isolated bridge spike must measure cold startup, process memory, keyboard/accessibility, native dispatch, explicit origin/session allowlist, no arbitrary commands/loopback exposure, offline/rollback and redistribution obligations. Do not expose the private Web in public repo. Compare real screenshots with approved reference before replacing default interface.
 
+## Recuperação da referência visual
+
+Em 01/12/2026, o inventário do artefato original de M01 confirmou que contém capturas do Desktop, relatórios de testes e inventário de WebView2. Nenhum arquivo do artefato corresponde ao SHA-256 do HTML aprovado. A comparação de fidelidade continua vinculada à cópia privada. [Artefato de M01](https://github.com/Kgasil/aeris/actions/runs/46450472096/artifacts/15394550794)
+
 ## Remaining
 Owner visual review; actual Windows client at DPI/scales and screen-reader behavior; full architecture comparison if a web wrapper is pursued; remaining 23-requirement stages unchanged. No grade or release certification. No modifications to main, releases or public site; no build or deployment. Next M02 may proceed in parallel with documented unresolved visual/architecture review only if owner chooses; preserve fallback.
