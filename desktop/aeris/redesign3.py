@@ -224,7 +224,8 @@ class RedesignHub(ExperienceHub):
         self.r3_brand_text.pack(side="left",padx=4)
         self.r3_name=ttk.Label(self.r3_brand_text,text="aeris.",style="R3.Brand.TLabel")
         self.r3_name.pack(anchor="w")
-        ttk.Label(self.r3_brand_text,text="K&G VISION",style="R3.SideMuted.TLabel").pack(anchor="w")
+        self.r3_caption=ttk.Label(self.r3_brand_text,text="K&G VISION",style="R3.SideMuted.TLabel")
+        self.r3_caption.pack(anchor="w")
         self.rail_hint=tk.StringVar(self.root,"")
         self.build_sidebar_navigation(side)
         footer=ttk.Frame(side,style="R3.Side.TFrame")
@@ -577,10 +578,14 @@ class RedesignHub(ExperienceHub):
         self.sidebar.configure(width=self._rail_width,padding=5 if self._rail_width==NARROW_RAIL_WIDTH else 10 if compact else 13)
         self.r3_nav_canvas.configure(background=t["sidebar"])
         if compact:
+            self.r3_name.pack_forget()
+            self.r3_caption.pack_forget()
             self.r3_brand_text.pack_forget()
             self.r3_footer.pack_forget()
         else:
             self.r3_brand_text.pack(side="left",padx=4)
+            self.r3_name.pack(anchor="w")
+            self.r3_caption.pack(anchor="w")
             self.r3_footer.pack(anchor="w",padx=8,pady=(5,0))
         for group,button in self.r3_groups:
             if compact:

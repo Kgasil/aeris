@@ -58,10 +58,12 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.h.sidebar.winfo_width(),RAIL_WIDTH)
         self.assertGreater(self.h.home.winfo_width(),before+100)
         self.assertFalse(self.h.r3_name.winfo_ismapped())
+        self.assertFalse(self.h.r3_name.winfo_manager())
         self.assertTrue(all(b.cget("text")=="" for b,_,_ in self.h.r3_nav.values()))
         self.h.toggle_sidebar();self.root.update()
         self.assertEqual(self.h.sidebar.winfo_width(),NAV_WIDTH)
         self.assertTrue(self.h.r3_name.winfo_ismapped())
+        self.assertTrue(self.h.r3_name.winfo_manager())
     def test_theme_and_draft(self):
         self.h.home_input.insert("1.0","Rascunho fictício")
         self.h.toggle_theme();self.root.update()
