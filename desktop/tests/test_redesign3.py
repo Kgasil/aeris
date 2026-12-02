@@ -6,7 +6,7 @@ import tkinter as tk
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from aeris.redesign3 import RedesignHub, TOKENS, NAV_WIDTH, RAIL_WIDTH
+from aeris.redesign3 import HOME_EDITOR_WIDTH, RedesignHub, TOKENS, NAV_WIDTH, RAIL_WIDTH, shell_layout
 from aeris.settings import Settings
 from aeris.theme import PALETTES
 
@@ -26,6 +26,12 @@ class ShellEntryPointTests(unittest.TestCase):
         self.assertNotIn('Exception in Tkinter callback', run.stderr)
         self.assertNotIn('invalid command name', run.stderr)
 
+    def test_layout_breakpoints_follow_the_approved_shell(self):
+        self.assertEqual(shell_layout(901,False),(238,3,34,30))
+        self.assertEqual(shell_layout(901,True),(74,3,34,30))
+        self.assertEqual(shell_layout(900,False),(74,2,20,24))
+        self.assertEqual(shell_layout(581,True),(74,2,20,24))
+        self.assertEqual(shell_layout(580,False),(54,1,12,18))
 
 class ShellTests(unittest.TestCase):
     def setUp(self):
@@ -61,6 +67,7 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.h.settings.appearance.theme,"Claro")
         self.assertEqual(self.h.home_input.get("1.0","end-1c"),"Rascunho fictício")
         self.assertEqual(self.root.cget("bg").lower(),TOKENS["Claro"]["bg"])
+        self.assertEqual(self.h.home_composer.itemcget(self.h.home_composer.shape,"fill"),TOKENS["Claro"]["surface"])
         self.h.toggle_theme();self.root.update()
         self.assertEqual(self.h.settings.appearance.theme,"Escuro")
     def test_draft_handoff_no_automatic_send(self):
@@ -77,10 +84,29 @@ class ShellTests(unittest.TestCase):
             self.assertEqual(self.h.view,route)
         self.root.geometry("900x620");self.root.update()
         self.assertEqual(self.h._columns,2)
+        self.assertEqual(self.h.sidebar.winfo_width(),RAIL_WIDTH)
+        self.assertFalse(self.h.sidebar_compact)
+        self.assertTrue(all(not group.winfo_manager() for group,_ in self.h.r3_groups))
         self.h.toggle_sidebar();self.root.update()
+        self.assertEqual(self.h._columns,2)
+        self.root.geometry("1200x760");self.root.update()
         self.assertEqual(self.h._columns,3)
+        self.assertEqual(self.h.sidebar.winfo_width(),NAV_WIDTH)
+        self.assertTrue(all(group.winfo_manager() for group,_ in self.h.r3_groups))
         self.assertFalse(self.h.conversation.voice.active)
         self.assertFalse(self.h.conversation.vision.active)
+
+    def test_home_editor_and_section_share_the_centered_width(self):
+        self.root.geometry("1250x760");self.root.update()
+        composer, section = self.h.home_composer, self.h.home_section
+        self.assertEqual(composer.winfo_x(),section.winfo_x())
+        self.assertEqual(composer.winfo_width(),section.winfo_width())
+        self.assertLessEqual(composer.winfo_width(),HOME_EDITOR_WIDTH)
+        self.assertLessEqual(abs(2*composer.winfo_x()+composer.winfo_width()-self.h.home_canvas.winfo_width()),2)
+        self.assertEqual(self.h.hero_badge.winfo_width(),58)
+        first, second = self.h.tile_cards[:2]
+        self.assertEqual(second.winfo_x()-first.winfo_x()-first.winfo_width(),14)
+        self.assertGreaterEqual(first.winfo_height(),140)
     def test_library_launches_real_tool_and_preserves_list_view(self):
         self.assertIsNone(self.h.library)
         self.h.dispatch("catalog"); self.root.update()
@@ -108,5 +134,7 @@ class ShellTests(unittest.TestCase):
             self.h.dispatch("privacy");privacy.assert_called_once()
         with patch.object(self.h,"open_permissions") as permissions:
             self.h.dispatch("permissions");permissions.assert_called_once()
+        with patch.object(self.h.conversation,"show_voice_settings") as audio:
+            self.h.dispatch("audio");audio.assert_called_once()
 
 if __name__=="__main__": unittest.main()

@@ -70,12 +70,16 @@ def self_test(full=False, *, redesign=False):
             if redesign:
                 if hub.view != 'home' or not hub.home.winfo_manager():
                     raise RuntimeError('Redesign home did not open')
-                hub.toggle_sidebar()
-                if not hub.sidebar_compact or hub.r3_name.winfo_manager():
-                    raise RuntimeError('Redesign sidebar did not collapse')
-                hub.toggle_sidebar()
-                if hub.sidebar_compact or not hub.r3_name.winfo_manager():
-                    raise RuntimeError('Redesign sidebar did not expand')
+                if hub.r3_toggle.instate(('disabled',)):
+                    if hub.r3_name.winfo_manager():
+                        raise RuntimeError('Redesign sidebar did not adapt to narrow width')
+                else:
+                    hub.toggle_sidebar()
+                    if not hub.sidebar_compact or hub.r3_name.winfo_manager():
+                        raise RuntimeError('Redesign sidebar did not collapse')
+                    hub.toggle_sidebar()
+                    if hub.sidebar_compact or not hub.r3_name.winfo_manager():
+                        raise RuntimeError('Redesign sidebar did not expand')
             for view in ('screen','notes','meeting','catalog','chat'):
                 hub.navigate(view)
                 root.update()
