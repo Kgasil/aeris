@@ -23,8 +23,9 @@ Em 02/12/2026, o responsável forneceu o HTML e a verificação encontrou o mesm
 ## Primeira revisão da tela inicial
 
 - Em [65eb07c](https://github.com/Kgasil/aeris/commit/65eb07c631e12c37d729a69a97f6154ae916bc21), a tela inicial ganhou os grupos do menu, o ícone do cabeçalho, o editor centrado de até 800 px, cartões com contorno arredondado, espaçamento de 14 px e acesso às configurações de voz. A transferência de rascunho continua exigindo ação explícita. A paleta já correspondia à referência.
-- Os pontos de quebra agora usam a largura da janela. Até 900 px, a tela fica com duas colunas e menu de 74 px. A política prevê uma coluna e menu de 54 px até 580 px. A largura mínima Desktop nos testes hospedados mantém esta última faixa fora do ensaio gráfico. A escolha manual de recolher o menu volta a valer acima de 900 px.
+- Os pontos de quebra agora usam a largura da janela. Entre 581 e 900 px, a tela fica com duas colunas e menu de 74 px. A política prevê uma coluna e menu de 54 px até 580 px. A largura mínima Desktop nos testes hospedados mantém esta última faixa fora do ensaio gráfico. A escolha manual de recolher o menu volta a valer acima de 900 px.
 - Passaram dez testes focais da interface nativa e 31 testes do Experience. Na regressão, passaram 707 de 711 casos, com quatro ignorados. Os 51 roteiros do Desktop também passaram. A revisão cobre a tela inicial e o menu, com a comparação visual das demais telas e das escalas do Windows ainda pendente. [Capturas](https://github.com/Kgasil/aeris/actions/runs/46882126010/artifacts/15603796907) · [Regressão](https://github.com/Kgasil/aeris/actions/runs/46882126408) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46882126334)
+- Outra execução capturou apenas a área do aplicativo, sem a área de trabalho do runner. As imagens incluem o tema escuro em 992 × 688 e o tema claro em modo compacto a 900 × 620. O menu recolhido ampliou o espaço de 754 para 918 px na medição hospedada. [Capturas da janela](https://github.com/Kgasil/aeris/actions/runs/46882741813/artifacts/15603837786)
 
 ## Ensaio isolado de WebView2
 
