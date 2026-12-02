@@ -5,7 +5,7 @@ Atualizado em 02/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
 | M00 | Base documental concluída | Roadmap e hash do protótipo privado |
-| M01 | HTML aprovado verificado e primeira revisão da tela inicial testada | [Relatório](redesign-3-m01-evidence.md). Revisão das demais telas, acessibilidade no cliente e aceitação de arquitetura pendentes. |
+| M01 | Tela inicial, navegação e Central de ajuda revisadas com o HTML aprovado | [Relatório](redesign-3-m01-evidence.md). Revisão das demais telas, acessibilidade no cliente e aceitação de arquitetura pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Diagnóstico de reconexão verificado e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
@@ -67,3 +67,4 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - Após aplicar o Access e vincular a audiência, a rota HTTPS de homologação passou a exigir login. As quatro rotas verificadas sem cookies responderam com redirecionamento ao Access. A lista de papéis do Aeris ainda está vazia e as prévias continuam desativadas. [Relatório M09](redesign-3-m09-evidence.md#homologação-com-cloudflare-access)
 - Após cadastrar o responsável, a sessão autenticada abriu a página privada e a API administrativa. A verificação anônima das quatro rotas continuou a exigir login. [Relatório M09](redesign-3-m09-evidence.md#homologação-com-cloudflare-access)
 - A sessão de homologação confirmou o bloqueio da área administrativa para membro e o bloqueio da página inicial e da API de sessão após remover o papel. O papel administrativo foi restaurado. A fonte e o pacote de simulação passaram nos 11 casos de autorização no CI privado. [Relatório M09](redesign-3-m09-evidence.md#papéis-e-regressão-da-homologação-em-02122026)
+- O menu do Desktop segue os dois grupos e as 13 entradas aprovadas. O Windows hospedado verificou o foco e a rolagem do menu, a Central de ajuda e o feedback local. Passaram 709 de 713 testes de regressão, com quatro ignorados, e 51 roteiros de interface. [Relatório M01](redesign-3-m01-evidence.md#navegação-e-central-de-ajuda)
