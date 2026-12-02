@@ -13,7 +13,7 @@ Atualizado em 02/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
-| M09 | Worker de homologação criado, com rotas desativadas | [Relatório](redesign-3-m09-evidence.md). Proteção no Access, origem HTTPS e testes no serviço pendentes. |
+| M09 | Access aplicado no painel, com rotas desativadas | [Relatório](redesign-3-m09-evidence.md). Origem HTTPS, audiência e testes de login e autorização pendentes. |
 | M10 | Estudo de capacidade dos 50 fluxos | [Registro local descrito em M09](redesign-3-m09-evidence.md). Implementação Web depende do aceite do M09. |
 | M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
