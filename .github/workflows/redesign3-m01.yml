@@ -94,6 +94,10 @@ jobs:
               capture("m01-home-compact.png")
               hub.dispatch("catalog"); root.update()
               capture("m01-existing-catalog.png")
+              root.geometry(f"{min(1100, screen_width-32)}x{min(570, screen_height-80)}+10+10")
+              hub.dispatch("help"); root.update()
+              hub.r3_nav_canvas.yview_moveto(1)
+              capture("m01-help-and-sidebar.png")
               (e/"m01-metrics.json").write_text(json.dumps({"scope":"hosted source UI, no AI or packaged installer; not end-user benchmark","startup_ms":ready,"expanded_content_px":width,"collapsed_content_px":collapsed,"tool_count":len(hub.modules),"tokens":TOKENS},indent=2),encoding="utf-8")
               root.destroy()
           '@ | python -

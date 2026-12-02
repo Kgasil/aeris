@@ -8,6 +8,7 @@ from tkinter import ttk, messagebox
 from aeris.experience import CATEGORIES, NAMES, ExperienceHub
 from aeris.tool_library_ui import ToolLibrary
 from aeris.theme import PALETTES, wind_mark
+from aeris.window_lifecycle import track_window
 
 # Semantic, technology-neutral tokens; the private Web may reuse these values.
 TOKENS = {
@@ -24,13 +25,44 @@ SPACE = (4, 8, 12, 16, 24, 32)
 NAV_WIDTH, RAIL_WIDTH = 238, 74
 NARROW_RAIL_WIDTH = 54
 HOME_EDITOR_WIDTH = 800
-NAV = (
-    ("Início", "home", "home"), ("Conversar", "chat", "chat"),
-    ("Tela", "screen", "screen"), ("Anotações", "notes", "notes"),
-    ("Reuniões", "meeting", "meeting"), ("Tarefas", "tasks", "tasks"),
-    ("Ferramentas", "catalog", "catalog"),
-    ("Configurações", "appearance", "settings"),
-    ("Privacidade", "privacy", "shield"), ("Permissões", "permissions", "lock"),
+NAV_GROUPS = (
+    ("ESPAÇO DE TRABALHO", (
+        ("Início", "home", "home"), ("Conversar", "chat", "chat"),
+        ("Tela e voz", "screen", "screen"), ("Anotações", "notes", "notes"),
+        ("Reuniões", "meeting", "meeting"), ("Tarefas", "tasks", "tasks"),
+        ("Ferramentas", "catalog", "catalog"),
+    )),
+    ("PREFERÊNCIAS", (
+        ("Modelos de IA", "models", "spark"), ("Voz e áudio", "audio", "audio"),
+        ("Privacidade", "privacy", "shield"), ("Configurações", "appearance", "settings"),
+        ("Central de ajuda", "help", "help"), ("Feedback", "feedback", "chat"),
+    )),
+)
+HELP_TOPICS = (
+    ("Instalar e configurar a IA", "Preparar IA local", "setup",
+     "Abra a preparação, confira o diagnóstico e revise os componentes propostos. "
+     "Depois, em Modelos de IA, confira os requisitos e autorize o download do modelo "
+     "compatível que deseja usar."),
+    ("Qual modelo escolher", "Abrir Modelos de IA", "models",
+     "Escolha a atividade e compare a licença, a RAM sugerida e o tamanho do modelo. "
+     "Para analisar a tela, escolha um modelo com visão. Use o teste curto para avaliar "
+     "a resposta no seu computador."),
+    ("Configurar microfone e áudio", "Abrir Voz e áudio", "audio",
+     "Escolha o idioma e atualize o diagnóstico. O Aeris usa os dispositivos padrão "
+     "do Windows. Use Configurações de som para trocar o dispositivo e faça um teste "
+     "de saída quando estiver pronto."),
+    ("Conversar sobre a tela", "Abrir Tela e voz", "screen",
+     "Selecione Capturar tela e confira a imagem. Digite ou dite sua pergunta e revise "
+     "o que será enviado ao modelo local. Encerre o acompanhamento quando terminar."),
+    ("Criar tarefas pela IA", "Abrir a conversa", "chat",
+     "Peça uma tarefa na conversa, por exemplo, «Crie uma tarefa para revisar a proposta». "
+     "Confira a proposta antes de confirmar. Depois, consulte Tarefas."),
+    ("Organizar reunião", "Abrir Reuniões", "meeting",
+     "Avise os participantes, escolha a fonte de áudio e inicie a transcrição. "
+     "Confira o texto, revise o rascunho de ata e salve quando estiver pronto."),
+    ("Resolver problemas", "Abrir Feedback", "feedback",
+     "Confira o estado da IA, os recursos instalados e os dispositivos. Se o problema persistir, "
+     "descreva como reproduzi-lo e revise seu relato antes de abrir o GitHub."),
 )
 TILES = (
     ("screen", "Perguntar sobre a tela", "Capture e analise com os controles existentes.", "screen"),
@@ -68,7 +100,7 @@ def configure_redesign(root, name):
         ("R3.TileIcon", "panel", "accent", ("Segoe UI", 10)),
         ("R3.SideText", "sidebar", "text", ("Segoe UI", 10)),
         ("R3.SideMuted", "sidebar", "muted", ("Segoe UI", 9)),
-        ("R3.Brand", "sidebar", "text", ("Segoe UI", 23, "bold")),
+        ("R3.Brand", "sidebar", "text", ("Segoe UI", -25, "bold")),
     ):
         s.configure(role+".TLabel", background=t[bg], foreground=t[fg], font=font)
     for role, bg in (("R3.Main", "bg"), ("R3.Card", "surface"),
@@ -81,10 +113,12 @@ def configure_redesign(root, name):
             ("R3.CardLink", "surface", "accent", "w"),
             ("R3.Quiet", "panel", "text", "center")):
         key=role+".TButton"
-        s.configure(key, background=t[bg], foreground=t[fg], padding=(9,7),
+        padding = (2,7) if role in ("R3.Rail","R3.RailActive") else (9,7)
+        s.configure(key, background=t[bg], foreground=t[fg], padding=padding,
                     borderwidth=0, relief="flat", anchor=anchor,
                     font=("Segoe UI",10,"bold" if role in ("R3.Active","R3.RailActive","R3.Primary") else "normal"))
-        s.map(key, background=[("active",t["soft"] if role!="R3.Primary" else t["accent"])],
+        hover = t["panel"] if role in ("R3.Nav","R3.Rail") else t["soft"]
+        s.map(key, background=[("active",t["accent"] if role=="R3.Primary" else hover)],
               foreground=[("disabled",t["muted"])],
               focuscolor=[("focus",t[fg])], bordercolor=[("focus",t["accent"])])
 
@@ -100,9 +134,10 @@ def icon_image(master, kind, ink, size=22):
         "meeting": [[(4,19),(4,15),(8,12),(12,15),(12,19)],[(14,12),(18,15),(18,19)],[(6,7),(8,5),(10,7),(8,9),(6,7)],[(14,7),(16,5),(18,7),(16,9),(14,7)]],
         "tasks": [[(4,5),(7,8),(11,3)],[(13,6),(19,6)],[(4,13),(7,16),(11,11)],[(13,14),(19,14)]],
         "catalog": [[(3,3),(9,3),(9,9),(3,9),(3,3)],[(13,3),(19,3),(19,9),(13,9),(13,3)],[(3,13),(9,13),(9,19),(3,19),(3,13)],[(13,13),(19,13),(19,19),(13,19),(13,13)]],
+        "audio": [[(2,10),(2,13)],[(6,7),(6,16)],[(10,3),(10,20)],[(14,7),(14,16)],[(18,10),(18,13)]],
+        "help": [[(11,2),(17,4),(20,9),(20,13),(17,18),(11,20),(5,18),(2,13),(2,9),(5,4),(11,2)],[(8,8),(10,6),(13,6),(15,8),(14,10),(11,12),(11,13)],[(11,16),(11,17)]],
         "settings": [[(3,5),(19,5)],[(3,11),(19,11)],[(3,17),(19,17)],[(7,3),(7,7)],[(15,9),(15,13)],[(10,15),(10,19)]],
         "shield": [[(11,2),(19,5),(18,13),(15,17),(11,20),(7,17),(4,13),(3,5),(11,2)],[(7,11),(10,14),(15,8)]],
-        "lock": [[(5,10),(17,10),(17,20),(5,20),(5,10)],[(7,10),(7,6),(9,3),(13,3),(15,6),(15,10)],[(11,14),(11,17)]],
         "collapse": [[(3,3),(19,3),(19,19),(3,19),(3,3)],[(8,3),(8,19)],[(15,7),(11,11),(15,15)]],
     }
     for path in paths.get(kind,paths["chat"]):
@@ -165,6 +200,7 @@ class RedesignHub(ExperienceHub):
         self._shell_width=901
         self._rail_width=NAV_WIDTH
         self.library=None
+        self.feedback_window=None
         # Process-local only: legacy fallback in a separate launch is unchanged.
         for name in TOKENS:
             PALETTES[name].update(native_palette(name))
@@ -184,37 +220,27 @@ class RedesignHub(ExperienceHub):
         self.r3_brand.pack(fill="x",pady=(5,10))
         self.r3_mark=wind_mark(self.r3_brand,self.settings.appearance.theme,size=40,surface="sidebar",ink="sidebar_muted")
         self.r3_mark.pack(side="left",padx=4)
-        self.r3_name=ttk.Label(self.r3_brand,text="aeris.",style="R3.Brand.TLabel")
-        self.r3_name.pack(side="left",padx=4)
-        self.r3_caption=ttk.Label(side,text="K&G VISION  ·  DESKTOP",style="R3.SideMuted.TLabel")
-        self.r3_caption.pack(anchor="w",padx=8,pady=(0,9))
-        self.r3_nav={}
-        self.r3_groups=[]
-        self.nav_buttons={}
-        for label,route,kind in NAV:
-            caption = None
-            if route in ("home", "appearance"):
-                group = "ESPAÇO DE TRABALHO" if route == "home" else "PREFERÊNCIAS"
-                caption = ttk.Label(side,text=group,style="R3.SideMuted.TLabel")
-                caption.pack(anchor="w",padx=8,pady=(10,4))
-            b=ttk.Button(side,text=label,command=lambda r=route:self.dispatch(r),style="R3.Nav.TButton",takefocus=True)
-            b.pack(fill="x",pady=1)
-            if caption is not None:
-                self.r3_groups.append((caption,b))
-            b.bind("<Enter>",lambda e,l=label:self.rail_hint.set(l))
-            b.bind("<Leave>",lambda e:self.rail_hint.set(""))
-            self.r3_nav[route]=(b,label,kind)
-        self.r3_toggle=ttk.Button(side,text="Recolher menu",command=self.toggle_sidebar,takefocus=True,style="R3.Nav.TButton")
-        self.r3_toggle.pack(side="bottom",fill="x",pady=3)
-        self.r3_footer=ttk.Label(side,text="Redesign 3.0 · Em desenvolvimento",style="R3.SideMuted.TLabel")
-        self.r3_footer.pack(side="bottom",pady=4)
+        self.r3_brand_text=ttk.Frame(self.r3_brand,style="R3.Side.TFrame")
+        self.r3_brand_text.pack(side="left",padx=4)
+        self.r3_name=ttk.Label(self.r3_brand_text,text="aeris.",style="R3.Brand.TLabel")
+        self.r3_name.pack(anchor="w")
+        ttk.Label(self.r3_brand_text,text="K&G VISION",style="R3.SideMuted.TLabel").pack(anchor="w")
         self.rail_hint=tk.StringVar(self.root,"")
+        self.build_sidebar_navigation(side)
+        footer=ttk.Frame(side,style="R3.Side.TFrame")
+        footer.pack(side="bottom",fill="x",pady=(5,0),before=self.r3_nav_canvas.master)
+        self.r3_toggle=ttk.Button(footer,text="Recolher menu",command=self.toggle_sidebar,takefocus=True,style="R3.Nav.TButton")
+        self.r3_toggle.pack(fill="x")
+        self.r3_footer=ttk.Label(footer,text="Redesign 3.0\nEm desenvolvimento",style="R3.SideMuted.TLabel")
+        self.r3_footer.pack(anchor="w",padx=8,pady=(5,0))
         self.home=ttk.Frame(self.root,style="R3.Main.TFrame")
+        self.help_view=None
         self.home_top=ttk.Frame(self.home,style="R3.Main.TFrame",padding=(28,0),height=63)
         self.home_top.pack(fill="x")
         self.home_top.pack_propagate(False)
         ttk.Label(self.home_top,text="Início",style="R3.Muted.TLabel").pack(side="left")
         ttk.Label(self.home_top,textvariable=self.rail_hint,style="R3.Muted.TLabel").pack(side="left",padx=12)
+        ttk.Button(self.home_top,text="Ajuda",command=lambda:self.navigate("help"),style="R3.Quiet.TButton").pack(side="right",padx=(8,0))
         ttk.Button(self.home_top,text="Alternar tema",command=self.toggle_theme,style="R3.Quiet.TButton").pack(side="right")
         ttk.Separator(self.home).pack(fill="x")
         self.home_canvas=tk.Canvas(self.home,highlightthickness=0,borderwidth=0,takefocus=True)
@@ -282,6 +308,112 @@ class RedesignHub(ExperienceHub):
         self._r3_ready=True
         self.navigate("home")
 
+    def build_sidebar_navigation(self, sidebar):
+        pane = ttk.Frame(sidebar, style="R3.Side.TFrame")
+        pane.pack(fill="both", expand=True)
+        pane.columnconfigure(0, weight=1)
+        pane.rowconfigure(0, weight=1)
+        canvas = self.r3_nav_canvas = tk.Canvas(pane, height=1, width=1, highlightthickness=0,
+                                               borderwidth=0, takefocus=False)
+        canvas.grid(row=0, column=0, sticky="nsew")
+        self.r3_nav_scrollbar = ttk.Scrollbar(pane, orient="vertical", command=canvas.yview)
+        self.r3_nav_scrollbar.grid(row=0, column=1, sticky="ns")
+        self.r3_nav_scrollbar.grid_remove()
+
+        def update_scrollbar(first, last):
+            bar = self.r3_nav_scrollbar
+            bar.set(first, last)
+            if float(first) == 0 and float(last) == 1:
+                bar.grid_remove()
+            else:
+                bar.grid()
+
+        canvas.configure(yscrollcommand=update_scrollbar)
+        self.r3_nav_body = ttk.Frame(canvas, style="R3.Side.TFrame")
+        item = canvas.create_window(0, 0, anchor="nw", window=self.r3_nav_body)
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(item, width=event.width))
+        self.r3_nav_body.bind("<Configure>", lambda _: canvas.configure(scrollregion=canvas.bbox(item)))
+
+        def scroll(amount, unit="units"):
+            canvas.yview_scroll(amount, unit)
+            return "break"
+
+        def bind_wheel(widget):
+            widget.bind("<MouseWheel>", lambda event: scroll(-1 if event.delta > 0 else 1) if event.delta else None)
+            widget.bind("<Button-4>", lambda _: scroll(-1))
+            widget.bind("<Button-5>", lambda _: scroll(1))
+
+        bind_wheel(canvas)
+        bind_wheel(self.r3_nav_body)
+        self.r3_nav = {}
+        self.r3_groups = []
+        self.nav_buttons = {}
+        for title, links in NAV_GROUPS:
+            caption = ttk.Label(self.r3_nav_body, text=title, style="R3.SideMuted.TLabel")
+            caption.pack(anchor="w", padx=8, pady=(10,4))
+            bind_wheel(caption)
+            for label, route, kind in links:
+                button = ttk.Button(self.r3_nav_body, text=label, command=lambda r=route:self.dispatch(r),
+                                    style="R3.Nav.TButton", takefocus=True)
+                button.pack(fill="x", pady=1)
+                self.r3_nav[route] = (button, label, kind)
+                button.bind("<Enter>", lambda _, title=label: self.rail_hint.set(title))
+                button.bind("<Leave>", lambda _: self.rail_hint.set(""))
+                button.bind("<FocusIn>", lambda event, title=label: self.reveal_rail_button(event.widget, title))
+                button.bind("<FocusOut>", lambda _: self.rail_hint.set(""))
+                button.bind("<Prior>", lambda _: scroll(-1, "pages"))
+                button.bind("<Next>", lambda _: scroll(1, "pages"))
+                bind_wheel(button)
+            self.r3_groups.append((caption, self.r3_nav[links[0][1]][0]))
+
+    def reveal_rail_button(self, button, label):
+        self.rail_hint.set(label)
+        canvas = self.r3_nav_canvas
+        content_height = self.r3_nav_body.winfo_height()
+        visible_height = canvas.winfo_height()
+        if content_height <= visible_height:
+            return
+        top = canvas.canvasy(0)
+        y = button.winfo_y()
+        bottom = y + button.winfo_height()
+        if y < top:
+            canvas.yview_moveto(y / content_height)
+        elif bottom > top + visible_height:
+            canvas.yview_moveto((bottom - visible_height) / content_height)
+
+    def build_help(self):
+        view = ttk.Frame(self.root, style="R3.Main.TFrame", padding=(24,20))
+        ttk.Label(view, text="Como podemos ajudar?", style="R3.Title.TLabel").pack(anchor="w")
+        ttk.Label(view, text="Guias para configurar e usar o Aeris.", style="R3.Muted.TLabel").pack(anchor="w", pady=(4,16))
+        topics = ttk.Frame(view, style="R3.Main.TFrame")
+        topics.pack(fill="x")
+        topics.columnconfigure((0, 1), weight=1, uniform="help-topic")
+        detail = ttk.Frame(view, style="R3.Card.TFrame", padding=14)
+        detail.pack(fill="x", pady=(16,12))
+        title = ttk.Label(detail, style="R3.CardTitle.TLabel")
+        title.pack(anchor="w")
+        instructions = ttk.Label(detail, style="R3.CardMuted.TLabel", justify="left")
+        instructions.pack(fill="x", pady=(4,8))
+        detail.bind("<Configure>", lambda event:instructions.configure(wraplength=max(1,event.width - 28)))
+        action = ttk.Button(detail, style="R3.CardLink.TButton")
+        action.pack(anchor="w")
+
+        def show_topic(topic):
+            name, action_label, route, steps = topic
+            title.configure(text=name)
+            instructions.configure(text=steps)
+            action.configure(text=action_label, command=lambda:self.dispatch(route))
+            action.focus_set()
+
+        for index, topic in enumerate(HELP_TOPICS):
+            topic_button = ttk.Button(topics, text=topic[0], style="R3.Quiet.TButton",
+                                      command=lambda item=topic: show_topic(item))
+            topic_button.grid(row=index//2, column=index%2, sticky="ew", padx=3, pady=2)
+        ttk.Button(view, text="Tutoriais das 50 ferramentas", style="R3.Primary.TButton",
+                   command=self.focus_catalog).pack(anchor="w")
+        show_topic(HELP_TOPICS[0])
+        return view
+
     def layout_tiles(self, columns):
         if columns==self._columns: return
         self._columns=columns
@@ -329,11 +461,28 @@ class RedesignHub(ExperienceHub):
         if route=="permissions": return self.open_permissions()
         if route=="setup": return self.open_lifecycle()
         if route=="audio": return self.conversation.show_voice_settings()
+        if route=="models": return self.conversation.open_model_hub()
+        if route=="feedback": return self.open_feedback()
         if route=="ai":
             self.navigate("chat")
             if not self.conversation.ai_open: self.conversation.toggle_ai_settings()
             return
         self.navigate(route)
+
+    def open_appearance(self):
+        super().open_appearance()
+        if self.alive(self.feedback_window):
+            self.appearance_window.feedback = self.feedback_window
+
+    def open_feedback(self):
+        if self.alive(self.appearance_window):
+            return self.appearance_window.open_feedback()
+        if self.alive(self.feedback_window):
+            self.feedback_window.window.lift()
+            return
+        from aeris.feedback_ui import FeedbackWindow
+        self.feedback_window = FeedbackWindow(self.root, self.settings.appearance.theme)
+        track_window(self, "feedback_window")
 
     def open_lifecycle(self):
         from aeris.setup_lifecycle_ui import LifecycleWindow
@@ -383,13 +532,19 @@ class RedesignHub(ExperienceHub):
     def navigate(self,view):
         if not self._r3_ready: return super().navigate(view)
         self.home.pack_forget()
+        if self.help_view is not None: self.help_view.pack_forget()
         if self.library is not None: self.library.pack_forget()
-        if view=="home":
+        if view in ("home","help"):
             if self.conversation.voice.active: self.conversation.stop_voice()
             if self.conversation.vision.active: self.conversation.stop_vision()
             self.catalog.pack_forget(); self.conversation.window.pack_forget()
-            self.home.pack(fill="both",expand=True)
-            self.view="home"
+            if view == "help":
+                if self.help_view is None: self.help_view = self.build_help()
+                page = self.help_view
+            else:
+                page = self.home
+            page.pack(fill="both",expand=True)
+            self.view=view
         else:
             super().navigate(view)
             if view=="catalog":
@@ -420,12 +575,13 @@ class RedesignHub(ExperienceHub):
         self._rail_width, _, _, _ = shell_layout(self._shell_width,self.sidebar_compact)
         compact=self._rail_width != NAV_WIDTH
         self.sidebar.configure(width=self._rail_width,padding=5 if self._rail_width==NARROW_RAIL_WIDTH else 10 if compact else 13)
-        for label in (self.r3_name,self.r3_caption,self.r3_footer):
-            if compact: label.pack_forget()
-        if not compact:
-            if not self.r3_name.winfo_manager(): self.r3_name.pack(side="left",padx=4)
-            if not self.r3_caption.winfo_manager(): self.r3_caption.pack(anchor="w",padx=8,pady=(0,9),before=next(iter(self.r3_nav.values()))[0])
-            if not self.r3_footer.winfo_manager(): self.r3_footer.pack(side="bottom",pady=4,before=self.r3_toggle)
+        self.r3_nav_canvas.configure(background=t["sidebar"])
+        if compact:
+            self.r3_brand_text.pack_forget()
+            self.r3_footer.pack_forget()
+        else:
+            self.r3_brand_text.pack(side="left",padx=4)
+            self.r3_footer.pack(anchor="w",padx=8,pady=(5,0))
         for group,button in self.r3_groups:
             if compact:
                 group.pack_forget()
@@ -437,9 +593,6 @@ class RedesignHub(ExperienceHub):
             image=icon_image(self.root,kind,ink);self._icons[route]=image
             button.configure(image=image,compound="left",text="" if compact else "  "+label,
                 style=("R3.RailActive" if active else "R3.Rail")+".TButton" if compact else ("R3.Active" if active else "R3.Nav")+".TButton")
-            # Visible hint for keyboard focus and hover, including icon-only rail.
-            button.bind("<FocusIn>",lambda e,l=label:self.rail_hint.set(l),add=False)
-            button.bind("<FocusOut>",lambda e:self.rail_hint.set(""),add=False)
         for i,(widget,kind) in enumerate(self.tile_icons):
             image=icon_image(self.root,"spark" if kind=="chat" else kind,t["accent"]);self._icons["tile"+str(i)]=image
             widget.configure(image=image)
@@ -462,6 +615,7 @@ class RedesignHub(ExperienceHub):
         if not super().clear_session(): return False
         if self.alive(self.appearance_window):
             self.appearance_window.close_feedback()
+        self.close_window("feedback_window")
         self.home_input.delete("1.0","end")
         if self.library is not None: self.library.refresh()
         return True
@@ -475,6 +629,7 @@ class RedesignHub(ExperienceHub):
         super().apply_appearance()
         if self._r3_ready:
             configure_redesign(self.root,self.settings.appearance.theme)
+            if self.alive(self.feedback_window): self.feedback_window.theme = self.settings.appearance.theme
             if self.library is not None: self.library.apply_theme(self.settings.appearance.theme)
             self.refresh_rail()
 
