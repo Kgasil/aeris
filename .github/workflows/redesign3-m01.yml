@@ -48,25 +48,45 @@ jobs:
           Push-Location desktop
           try {
             @'
-          import json, os, tempfile, time, tkinter as tk
+          import base64, json, os, subprocess, tempfile, time, tkinter as tk
           from pathlib import Path
           from aeris.redesign3 import RedesignHub, TOKENS
           from aeris.settings import Settings
-          from aeris.screen_context import capture_process, read_capture
           e=Path(os.environ["AERIS_EVIDENCE"])
           with tempfile.TemporaryDirectory() as d:
               start=time.perf_counter()
               root=tk.Tk()
               hub=RedesignHub(root,Settings(Path(d)/"settings.json"))
-              root.geometry("1200x760+10+10"); root.update(); root.lift(); root.update()
+              screen_width, screen_height = root.winfo_screenwidth(), root.winfo_screenheight()
+              width = min(1200, screen_width-32)
+              height = min(760, screen_height-80)
+              root.geometry(f"{width}x{height}+10+10"); root.update(); root.lift(); root.update()
               ready=round((time.perf_counter()-start)*1000,2)
               def capture(name):
                   root.update(); time.sleep(.2); root.update()
-                  (e/name).write_bytes(read_capture(capture_process()))
+                  x,y,w,h=root.winfo_rootx(),root.winfo_rooty(),root.winfo_width(),root.winfo_height()
+                  assert x >= 0 and y >= 0 and x+w <= screen_width and y+h <= screen_height
+                  command=f"""
+          $ErrorActionPreference='Stop'
+          Add-Type -AssemblyName System.Drawing
+          $bitmap=[System.Drawing.Bitmap]::new({w},{h})
+          $graphics=[System.Drawing.Graphics]::FromImage($bitmap)
+          $result=[IO.MemoryStream]::new()
+          try {{
+            $graphics.CopyFromScreen({x},{y},0,0,$bitmap.Size)
+            $bitmap.Save($result,[System.Drawing.Imaging.ImageFormat]::Png)
+            [Convert]::ToBase64String($result.ToArray())
+          }} finally {{ $result.Dispose(); $graphics.Dispose(); $bitmap.Dispose() }}
+          """
+                  powershell=Path(os.environ["SystemRoot"])/"System32/WindowsPowerShell/v1.0/powershell.exe"
+                  data=subprocess.check_output([str(powershell),"-NoProfile","-NonInteractive","-Command",command],
+                                               timeout=12,creationflags=subprocess.CREATE_NO_WINDOW)
+                  (e/name).write_bytes(base64.b64decode(data.strip(),validate=True))
               capture("m01-home-dark.png")
               width=hub.home.winfo_width()
               hub.toggle_sidebar(); root.update()
-              assert hub.sidebar.winfo_width()==74 and hub.home.winfo_width()>width+100
+              collapsed=hub.home.winfo_width()
+              assert hub.sidebar.winfo_width()==74 and collapsed>width+100
               capture("m01-home-collapsed.png")
               hub.toggle_theme(); root.update()
               capture("m01-home-light.png")
@@ -74,7 +94,7 @@ jobs:
               capture("m01-home-compact.png")
               hub.dispatch("catalog"); root.update()
               capture("m01-existing-catalog.png")
-              (e/"m01-metrics.json").write_text(json.dumps({"scope":"hosted source UI, no AI or packaged installer; not end-user benchmark","startup_ms":ready,"expanded_content_px":width,"collapsed_content_px":width+164,"tool_count":len(hub.modules),"tokens":TOKENS},indent=2),encoding="utf-8")
+              (e/"m01-metrics.json").write_text(json.dumps({"scope":"hosted source UI, no AI or packaged installer; not end-user benchmark","startup_ms":ready,"expanded_content_px":width,"collapsed_content_px":collapsed,"tool_count":len(hub.modules),"tokens":TOKENS},indent=2),encoding="utf-8")
               root.destroy()
           '@ | python -
             if ($LASTEXITCODE -ne 0) {throw 'Native capture failed'}

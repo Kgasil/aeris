@@ -18,6 +18,14 @@ Browser concept offers rounded cards and adaptive layout; native shell still has
 
 Em 01/12/2026, o inventário do artefato original de M01 confirmou que contém capturas do Desktop, relatórios de testes e inventário de WebView2. Nenhum arquivo do artefato corresponde ao SHA-256 do HTML aprovado. A comparação de fidelidade continua vinculada à cópia privada. [Artefato de M01](https://github.com/Kgasil/aeris/actions/runs/46450472096/artifacts/15394550794)
 
+Em 02/12/2026, o responsável forneceu o HTML e a verificação encontrou o mesmo SHA-256 do roadmap. A comparação foi feita pela leitura local. O original e seus scripts permanecem fora do repositório público e do CI.
+
+## Primeira revisão da tela inicial
+
+- Em [65eb07c](https://github.com/Kgasil/aeris/commit/65eb07c631e12c37d729a69a97f6154ae916bc21), a tela inicial ganhou os grupos do menu, o ícone do cabeçalho, o editor centrado de até 800 px, cartões com contorno arredondado, espaçamento de 14 px e acesso às configurações de voz. A transferência de rascunho continua exigindo ação explícita. A paleta já correspondia à referência.
+- Os pontos de quebra agora usam a largura da janela. Até 900 px, a tela fica com duas colunas e menu de 74 px. A política prevê uma coluna e menu de 54 px até 580 px. A largura mínima Desktop nos testes hospedados mantém esta última faixa fora do ensaio gráfico. A escolha manual de recolher o menu volta a valer acima de 900 px.
+- Passaram dez testes focais da interface nativa e 31 testes do Experience. Na regressão, passaram 707 de 711 casos, com quatro ignorados. Os 51 roteiros do Desktop também passaram. A revisão cobre a tela inicial e o menu, com a comparação visual das demais telas e das escalas do Windows ainda pendente. [Capturas](https://github.com/Kgasil/aeris/actions/runs/46882126010/artifacts/15603796907) · [Regressão](https://github.com/Kgasil/aeris/actions/runs/46882126408) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46882126334)
+
 ## Ensaio isolado de WebView2
 
 O código de [2fe5cb1](https://github.com/Kgasil/aeris/commit/2fe5cb14850b8c3d4526bcf69b5f435d8802260c) executou três processos com perfis novos. O Windows Server 2022 disponibilizou o runtime 131.0.2903.86. Cada execução carregou HTML sintético em memória, aceitou uma mensagem autorizada, recusou três mensagens com ação, sessão ou campos fora do esperado e bloqueou a navegação a outra origem. O botão recebeu foco no DOM e a resposta apareceu na região de status. A biblioteca e a interface do Desktop seguiram no percurso existente. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46635284639)

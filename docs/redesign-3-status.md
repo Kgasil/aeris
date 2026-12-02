@@ -1,11 +1,11 @@
 # Aeris Redesign 3.0 — progresso verificável
 
-Atualizado em 01/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
+Atualizado em 02/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
 
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
 | M00 | Base documental concluída | Roadmap e hash do protótipo privado |
-| M01 | Fonte verificada e ensaio WebView2 executado | [Relatório](redesign-3-m01-evidence.md). Revisão visual, acessibilidade no cliente e aceitação de arquitetura pendentes. |
+| M01 | HTML aprovado verificado e primeira revisão da tela inicial testada | [Relatório](redesign-3-m01-evidence.md). Revisão das demais telas, acessibilidade no cliente e aceitação de arquitetura pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Diagnóstico de reconexão verificado e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
@@ -13,7 +13,7 @@ Atualizado em 01/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M06 | Visão local, perguntas por texto e atas revisadas em fonte | [Relatório](redesign-3-m06-evidence.md). Uma inferência real com imagem fictícia passou. Captura, transcrição física e homologação completa continuam abertas. |
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
-| M09 | Base verificada e transferida para repositório privado dedicado | [Relatório](redesign-3-m09-evidence.md). Hospedagem, provedor de identidade e testes no serviço pendentes. |
+| M09 | Worker de homologação criado, com rotas desativadas | [Relatório](redesign-3-m09-evidence.md). Proteção no Access, origem HTTPS e testes no serviço pendentes. |
 | M10 | Estudo de capacidade dos 50 fluxos | [Registro local descrito em M09](redesign-3-m09-evidence.md). Implementação Web depende do aceite do M09. |
 | M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
@@ -59,3 +59,8 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 
 - Em `ab86220`, passou o autoteste do Redesign pelo ponto de entrada do Desktop em perfil temporário. A regressão hospedada aprovou 705 de 709 casos, com quatro ignorados, e os 51 roteiros passaram. A homologação do executável empacotado depende da autorização e do candidato exato. [Regressão](https://github.com/Kgasil/aeris/actions/runs/46638396428) · [Roteiros](https://github.com/Kgasil/aeris/actions/runs/46638396457)
 - O repositório privado dedicado recebeu a fonte validada em branch de desenvolvimento. Os 11 testes de acesso passaram no código e no módulo preparado pelo Wrangler em modo de simulação. A conta de hospedagem e o provedor de identidade continuam pendentes. [Relatório M09](redesign-3-m09-evidence.md)
+
+## Checkpoint de 02/12/2026
+
+- O HTML fornecido pelo responsável coincide com o hash do roadmap. A primeira revisão da tela inicial passou em 707 de 711 testes do Windows remoto, com quatro ignorados, e nos 51 roteiros de interface. [Relatório M01](redesign-3-m01-evidence.md#primeira-revisão-da-tela-inicial)
+- A base do Aeris Web foi carregada no Worker de homologação após a autorização do responsável. A API confirmou `workers.dev` e prévias desativados. A configuração de Access precede a abertura da rota. [Relatório M09](redesign-3-m09-evidence.md)
