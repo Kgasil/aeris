@@ -1,0 +1,107 @@
+name: Aeris exact public EXE ClamAV scan
+on:
+  push:
+    branches: [aeris-scan-preflight]
+    paths: ['distribution/clamav-public-scan-request.txt']
+permissions:
+  contents: read
+concurrency:
+  group: aeris-public-exe-scan
+  cancel-in-progress: false
+jobs:
+  scan:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - tag: aeris-desktop-1.1.0rc1-experimental
+            bytes: 12886393
+            sha: b3a4876e291779bf43be575e8cb428a02893a3f5d0a652e5b9a33c2d446dcdf9
+          - tag: aeris-desktop-1.1.0rc1-ai-setup-preview
+            bytes: 12901308
+            sha: 4001bcc90f84ce67e6e78ea8343132fc9ca9c6567fd610b979c21b6edc1b7ead
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and scan without executing installer
+        shell: pwsh
+        env:
+          TAG: ${{ matrix.tag }}
+          EXPECTED_BYTES: ${{ matrix.bytes }}
+          EXPECTED_SHA: ${{ matrix.sha }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $e=New-Item -ItemType Directory -Path public-scan-evidence
+          $report=[ordered]@{tag=$env:TAG;sha256=$env:EXPECTED_SHA;status='INCONCLUSIVE';release_approved=$false;utc=[DateTime]::UtcNow.ToString('o')}
+          try {
+            $dns=@(Resolve-DnsName current.cvd.clamav.net -Type TXT -DnsOnly | Where-Object {$_.Type -eq 'TXT' -and $_.Name.TrimEnd('.') -ieq 'current.cvd.clamav.net'})
+            if ($dns.Count -ne 1) {throw 'Ambiguous DNS'}
+            $raw=$dns[0].Strings -join ''
+            $report.dns=$raw
+            $fields=$raw.Split(':')
+            if ($fields.Count -lt 4 -or $fields[2] -notmatch '^\d+$' -or [long]$fields[2] -le 28194) {throw 'No newer official daily definitions'}
+            $temp=Join-Path $env:RUNNER_TEMP 'public-clamav'
+            & ./distribution/scan-clamav-recovery.ps1 -PreflightOnly -Evidence $e.FullName -PreparedDirectory $temp
+            $p=Get-Content (Join-Path $e.FullName 'clamav-preflight.json') -Raw | ConvertFrom-Json
+            if ($p.status -cne 'DEFINITIONS_READY' -or !$p.scanner_archive_verified -or !$p.definitions_fresh) {throw 'Preflight failed'}
+            $db=Join-Path $temp 'database'
+            $scan=@(Get-ChildItem (Join-Path $temp 'engine') -Recurse -Filter clamscan.exe)
+            if ($scan.Count -ne 1) {throw 'Ambiguous scanner'}
+            $sig=Join-Path $scan[0].DirectoryName 'sigtool.exe'
+            $daily=@(Get-ChildItem $db -File | Where-Object {$_.Name -in @('daily.cvd','daily.cld')})
+            if ($daily.Count -ne 1) {throw 'Ambiguous daily database'}
+            $info=Get-Content (Join-Path $e.FullName 'clamav-daily-info.txt') -Raw
+            if ($info -notmatch '(?m)^Version:\s*(\d+)\s*$' -or [long]$Matches[1] -lt [long]$fields[2]) {throw 'Database older than DNS'}
+            foreach ($file in (Get-ChildItem $db -File)) {
+              if ($file.Extension -notin @('.cvd','.cld')) {throw 'Unexpected database file'}
+              $out=& $sig --info $file.FullName 2>&1 | Out-String
+              $code=$LASTEXITCODE
+              $out | Set-Content (Join-Path $e.FullName ($file.Name+'.info.txt'))
+              if ($code -ne 0 -or $out -notmatch '(?m)^Verification OK\.?\s*$') {throw 'Database signature not verified'}
+            }
+            $name='Aeris-1.1.0rc1-Windows-x64-Setup.exe'
+            $release=Invoke-RestMethod "https://api.github.com/repos/Kgasil/aeris/releases/tags/$env:TAG"
+            $assets=@($release.assets | Where-Object {$_.name -eq $name})
+            if ($release.draft -or $assets.Count -ne 1 -or $assets[0].digest -cne ('sha256:'+$env:EXPECTED_SHA) -or $assets[0].size -ne [long]$env:EXPECTED_BYTES) {throw 'Release metadata mismatch'}
+            $base="https://github.com/Kgasil/aeris/releases/download/$env:TAG"
+            $target=Join-Path $temp $name
+            Invoke-WebRequest "$base/SHA256SUMS.txt" -OutFile (Join-Path $e.FullName 'SHA256SUMS.txt')
+            $sum=Get-Content (Join-Path $e.FullName 'SHA256SUMS.txt') -Raw
+            if ($sum -notmatch ('(?m)^'+$env:EXPECTED_SHA+'\s+\*?'+[regex]::Escape($name)+'\s*$')) {throw 'Published checksum mismatch'}
+            Invoke-WebRequest "$base/$name" -OutFile $target
+            function Check-Integrity {
+              if ((Get-Item $target).Length -ne [long]$env:EXPECTED_BYTES -or (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant() -cne $env:EXPECTED_SHA) {throw 'EXE integrity mismatch'}
+            }
+            function Check-Age {
+              $age=([DateTimeOffset]::UtcNow-[DateTimeOffset]::Parse($p.definition_build_utc)).TotalSeconds
+              if ($age -lt 0 -or $age -gt 86400) {throw 'Stale definitions'}
+            }
+            Check-Integrity
+            $report.pre_integrity='PASS'
+            Check-Age
+            $PSNativeCommandUseErrorActionPreference=$false
+            & $scan[0].FullName "--database=$db" --scan-archive=yes --alert-exceeds-max=yes --max-filesize=100M --max-scansize=400M --max-files=20000 --max-recursion=30 $target 2>&1 | Set-Content (Join-Path $e.FullName 'scan.log')
+            $code=$LASTEXITCODE
+            $report.exit_code=$code
+            Check-Integrity
+            $report.post_integrity='PASS'
+            Check-Age
+            $log=Get-Content (Join-Path $e.FullName 'scan.log') -Raw
+            if ($code -ne 0 -or $log -match '(?im)\b(FOUND|ERROR|WARNING|skipped|excluded)\b' -or $log -notmatch '(?m)^Infected files:\s*0\s*$' -or $log -notmatch '(?m)^Scanned files:\s*1\s*$') {throw 'Detection, limit or ambiguous scan'}
+            $report.status='COMPLETED_NO_THREATS_REPORTED'
+          } catch {
+            $report.error=$_.Exception.Message
+            throw
+          } finally {
+            $report | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $e.FullName 'result.json')
+          }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: clamav-${{ matrix.tag }}
+          path: public-scan-evidence/
+          retention-days: 90
+          if-no-files-found: error
