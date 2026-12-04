@@ -21,3 +21,27 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - A chave fica em memória da aba e segue por HTTPS no envio autorizado. A revisão corrigiu o parâmetro de resposta da Groq e rejeitou chaves cujo formato pertence ao provedor diferente. A troca de provedor apaga o histórico e os rascunhos de IA. O Worker revalida a origem, a sessão, o papel e o formato da requisição. Limita tamanho e prazo e usa destinos e modelos fixos.
 - No CI privado, 18 testes passaram na fonte e no pacote. Os dois roteiros Chromium cobriram a interface e as conversas com provedores simulados, incluindo troca de chave, texto literal, ausência de armazenamento e uso do teclado. Quatro estados de Conversar, Configurações e Ajuda passaram na auditoria automatizada WCAG com axe. O pacote local e o do CI coincidiram com SHA-256 `cc82492480e7fc9c577991ffe1ea63245c19c5aa23fd6c15d326071d9518786a`.
 - Após a ativação na homologação privada, a sessão autorizada abriu o guia, Configurações e Conversar. Os cinco GETs e o POST de conversa sem sessão foram redirecionados pelo Access. O envio com uma chave válida de plano gratuito ainda precisa ser demonstrado no serviço de cada provedor, e as demais categorias da rubrica continuam em avaliação. Nenhuma nota de aceite foi atribuída.
+
+## Primeiras ferramentas locais
+
+- A biblioteca abre Conversor, Revisão de texto e Comparar arquivos para textos colados. O Conversor aceita comprimento, massa e temperatura. A Revisão permite contar e normalizar texto enquanto preserva o original. A comparação mostra linhas originais e revisadas lado a lado. O navegador processa a entrada e limpa os campos ao fechar cada ferramenta.
+- O Chromium verificou navegação por teclado, decimal com vírgula, validação de temperatura, conservação do texto original, resultado por linha e limpeza dos campos. Na sessão autorizada, a biblioteca exibiu 50 cartões, converteu 2,5 m em 250 cm e abriu as duas ferramentas de texto.
+
+## Ajustes visuais no Início e em Tarefas
+
+- A conferência local encontrou os 12 valores da paleta do HTML aprovado na versão Web, tanto no tema claro quanto no escuro. Tarefas recuperou a altura de linha do protótipo nos contadores e passou a usar números de largura uniforme. O estado vazio indica como adicionar o primeiro item.
+- O Início voltou a permitir redimensionar o campo de texto. O indicador verde mostra o modelo configurado ou abre Configurações para incluir a chave. Na homologação, um rascunho fictício foi transferido à conversa sem envio ao provedor.
+- No CI privado, os 18 testes passaram na fonte e no pacote e os dois roteiros Chromium passaram, incluindo os controles novos e a auditoria acessível da IA. O SHA-256 `b79b2620f0865eb225fde6867a01bea0769a301f3cf3070e0ba347c107871e82` coincidiu entre o pacote local e o do CI. A revisão foi verificada na sessão autorizada. Seis requisições anônimas foram redirecionadas ao Access. As capturas mostram Tarefas em tema claro a 1000 × 820 e Início em tema escuro a 1366 × 820.
+
+## Qualificação da Web
+
+| Critério do roadmap | Evidência disponível | Pendente para o aceite |
+| --- | --- | --- |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Anotações, Tarefas, Conversor, Revisão de texto e comparação de textos exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Quatro estados de IA passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
+| Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
+| Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
+
+A nota deve usar a [rubrica do roadmap](redesign-3-roadmap.md#proposed-quality-rubric-not-an-achieved-score) sobre o candidato exato, com evidências para cada critério e o aceite do responsável.

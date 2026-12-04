@@ -14,7 +14,7 @@ Atualizado em 03/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
 | M09 | Papéis, revogação, MFA e inventário de domínios do Worker verificados | [Relatório](redesign-3-m09-evidence.md). Segunda identidade, expiração e registros administrativos de acesso pendentes. |
-| M10 | Início, Biblioteca, Anotações, Tarefas e conversa com chave própria ativos na homologação privada | [Relatório](redesign-3-m10-evidence.md). Conversa validada com provedores simulados. Inferência real, ferramentas restantes e qualificação final pendentes. |
+| M10 | Conversa com chave própria, primeiras ferramentas locais e refinamento de Início e Tarefas ativos na homologação privada | [Relatório](redesign-3-m10-evidence.md). Inferência em provedor real, ferramentas restantes e qualificação final pendentes. |
 | M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
 
