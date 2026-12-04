@@ -1,6 +1,6 @@
 # Aeris Redesign 3.0 — progresso verificável
 
-Atualizado em 03/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
+Atualizado em 04/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
 
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Atualizado em 03/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | M07 | Painel de privacidade, acessos em lote, guias e backup protegido | [Relatório](redesign-3-m07-evidence.md). Migração restante e validação de configurações continuam abertas. |
 | M08 | Feedback e 50 guias PT-BR, EN e ES verificados em fonte e no Windows hospedado | [Relatório](redesign-3-m08-evidence.md). Localização das demais telas, validação de usabilidade e revisão pelo responsável pendentes. |
 | M09 | Papéis, revogação, MFA e inventário de domínios do Worker verificados | [Relatório](redesign-3-m09-evidence.md). Segunda identidade, expiração e registros administrativos de acesso pendentes. |
-| M10 | Conversa com chave própria, primeiras ferramentas locais e refinamento de Início e Tarefas ativos na homologação privada | [Relatório](redesign-3-m10-evidence.md). Inferência em provedor real, ferramentas restantes e qualificação final pendentes. |
+| M10 | Tema escuro padrão, IA com chave própria e novos fluxos locais ativos na homologação privada | [Relatório](redesign-3-m10-evidence.md). Inferência em provedor real, ferramentas restantes e qualificação final pendentes. |
 | M11 | Prévia institucional verificada em Chromium e axe | [Relatório](redesign-3-m11-evidence.md). A revisão humana e a promoção da prévia continuam em aberto. |
 | M12 | Matriz de código-fonte e protocolo de qualificação registrados | [Cobertura das 50 ferramentas](redesign-3-m12-source-matrix.md) e [qualificação](redesign-3-m12-qualification.md). Homologação integrada, pontuação ≥90/100 baseada em evidências e autorização de publicação pendentes. |
 
@@ -68,3 +68,8 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - Após cadastrar o responsável, a sessão autenticada abriu a página privada e a API administrativa. A verificação anônima das quatro rotas continuou a exigir login. [Relatório M09](redesign-3-m09-evidence.md#homologação-com-cloudflare-access)
 - A sessão de homologação confirmou o bloqueio da área administrativa para membro e o bloqueio da página inicial e da API de sessão após remover o papel. O papel administrativo foi restaurado. A fonte e o pacote de simulação passaram nos 11 casos de autorização no CI privado. [Relatório M09](redesign-3-m09-evidence.md#papéis-e-regressão-da-homologação-em-02122026)
 - O menu do Desktop segue os dois grupos e as 13 entradas aprovadas. O Windows hospedado verificou o foco e a rolagem do menu, a Central de ajuda e o feedback local. Passaram 709 de 713 testes de regressão, com quatro ignorados, e 51 roteiros de interface. [Relatório M01](redesign-3-m01-evidence.md#navegação-e-central-de-ajuda)
+
+## Checkpoint de 04/12/2026
+
+- A homologação Web inicia em tema escuro e oferece a opção clara na barra superior e em Aparência. A Biblioteca liga 11 operações locais e quatro áreas de trabalho aos seus cartões, com os 50 IDs preservados. Privacidade explica as permissões vigentes e limpa os dados da aba após confirmação. [Relatório M10](redesign-3-m10-evidence.md#tema-escuro-e-novas-ferramentas-locais)
+- A versão ativada passou nos 18 testes de fonte e pacote, nos dois roteiros Chromium e em sete estados automatizados com axe. Após ativar, os seis pedidos sem sessão continuaram a exigir login. A amostra automatizada de conversas usa provedores simulados. [Relatório M10](redesign-3-m10-evidence.md#tema-escuro-e-novas-ferramentas-locais)

@@ -33,13 +33,20 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - O Início voltou a permitir redimensionar o campo de texto. O indicador verde mostra o modelo configurado ou abre Configurações para incluir a chave. Na homologação, um rascunho fictício foi transferido à conversa sem envio ao provedor.
 - No CI privado, os 18 testes passaram na fonte e no pacote e os dois roteiros Chromium passaram, incluindo os controles novos e a auditoria acessível da IA. O SHA-256 `b79b2620f0865eb225fde6867a01bea0769a301f3cf3070e0ba347c107871e82` coincidiu entre o pacote local e o do CI. A revisão foi verificada na sessão autorizada. Seis requisições anônimas foram redirecionadas ao Access. As capturas mostram Tarefas em tema claro a 1000 × 820 e Início em tema escuro a 1366 × 820.
 
+## Tema escuro e novas ferramentas locais
+
+- Em 04/12/2026, o Aeris Web passou a expor **Escuro (padrão)** e **Claro** em Configurações → Aparência. A escolha acompanha a aba enquanto a página está aberta. Os 12 valores da paleta de cada tema conferem com o HTML aprovado. O contraste da navegação clara expandida e do contorno dos campos foi ajustado para os componentes em uso.
+- A Biblioteca manteve os 50 IDs e abriu oito operações locais adicionais: Concentração (06), Ideias (14), Textos rápidos (18), Cartões de revisão (28), Análise de dados (36), Calculadora (39), Matriz de decisão (40) e Verificar integridade (48). Os cartões 08, 12, 46 e 49 abrem as áreas de Tarefas, Anotações, Privacidade e Permissões. A análise processa CSV colado e a verificação lê o arquivo escolhido só ao calcular SHA-256.
+- O Chromium verificou os oito fluxos, os dados da aba, a confirmação de limpeza, os seletores de tema e a preservação de dois rascunhos. O primeiro ensaio expôs o comportamento nativo da tecla Esc no campo de busca. O segundo detectou contraste insuficiente de rótulos no menu claro expandido. A revisão `c27dbb141d2444ac51a9f5a1eb52f7c7c8e15f80` aprovou os dois roteiros, os sete estados axe com regras WCAG A e AA e os 18 testes tanto na fonte quanto no bundle.
+- O pacote local e o do CI privado coincidiram no SHA-256 `24c721b520d1382bdba95e3d4dbfc2021535aa1fe984fa20fce32e688698d258`. A versão foi ativada no Worker de homologação com os três bindings conferidos. Os cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access. As capturas de Início, Tarefas e CSV foram produzidas no CI com dados fictícios.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Anotações, Tarefas, Conversor, Revisão de texto e comparação de textos exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 11 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Quatro estados de IA passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Sete estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
