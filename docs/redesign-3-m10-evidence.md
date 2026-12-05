@@ -72,13 +72,19 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - A revisão `01c6b0a4f26c3e3169c0dd3644c9132d80a3f21c` aprovou 21 testes de fonte, 18 do pacote, dois roteiros Chromium e 21 estados axe. Os testes cobriram prévia e exportação em TXT, invalidação da revisão após editar, preservação de rascunho, tarefa sem criação automática, prateleira e cabeçalho PNG.
 - O SHA-256 `d264e5276b7c3ff9a52895da3d63bc783795a0be35977b19b577f2aaba46f74e` coincidiu entre o pacote local e o do CI. Após a ativação na homologação, os seis pedidos sem sessão foram redirecionados ao Access.
 
+## Lembretes, favoritos de links e documentos
+
+- Lembretes (09) verifica prazos durante a sessão e mostra o aviso dentro da página. Favoritos de links (15) valida o endereço e mostra uma prévia antes de habilitar o link. Documentos (41) lê texto UTF-8 de até 256 KiB no navegador.
+- Na revisão `e52ac45713d7f9690697eeb65075006259563bbd`, o Chromium verificou a chegada de um lembrete com relógio simulado, rejeição de credenciais em URL, prévia sem navegação, texto literal e rejeição de UTF-8 inválido. Passaram 21 testes de fonte, 18 testes do pacote, dois roteiros Chromium e 24 estados axe.
+- O SHA-256 `224445ebd27557771b2834fa129d56566358d3760253dc0d12891086eda685c8` coincidiu entre o CI e o pacote local. A revisão está ativa na homologação, com seis pedidos sem sessão redirecionados ao Access.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, Reuniões, controles de privacidade e 24 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, Reuniões, controles de privacidade e 27 operações na própria Web exercitadas no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Vinte e um estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Vinte e quatro estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
