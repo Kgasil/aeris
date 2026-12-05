@@ -53,13 +53,19 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - A primeira compilação introduziu uma dependência interna do empacotador no módulo do navegador. O CI identificou a falha no fluxo anterior de Análise de dados. A revisão `b645c4428d47bb065305c92fc4b0c585e3e7c931` aprovou 21 testes de fonte, 18 do pacote e os dois roteiros Chromium. Os testes verificaram o arquivo baixado, a substituição de dados, valores positivos e negativos e os limites do analisador.
 - A homologação recebeu a revisão depois de confirmar o SHA-256 `2c9f98f33cf35784716450a76754b0ce086a72c11763b6c66af5306d0943c61b`. Cinco GETs e o POST de conversa sem sessão foram redirecionados ao Access. A captura do painel vem do CI com dados fictícios.
 
+## Trilhas, referências e prática de entrevista
+
+- Plano de estudos (26) cria trilhas com assuntos, estimativas, ordenação e progresso. Pesquisa (27) reúne referências informadas na aba, com busca, estado e uma prévia descritiva dos campos. Treino de entrevista (33) contém 12 perguntas em quatro áreas e guarda respostas e autoavaliação na aba.
+- A revisão `3100e1af1870a6ea10c912904b9ade75e0ba1aeb` aprovou 21 testes de fonte, 18 no pacote, os dois roteiros Chromium e 15 estados com axe. Os roteiros verificaram pesquisa com acentos, referências como texto, reorganização e conclusão de assuntos e recuperação de respostas por pergunta.
+- O módulo ativo teve SHA-256 `d7b3e35145ebe54e118c0649cbe70aded52a90e2753be2958ab2a17996c3e2d7` no CI e no pacote local. Os cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 16 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 19 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Dez estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Quinze estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
