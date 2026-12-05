@@ -59,13 +59,19 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - A revisão `3100e1af1870a6ea10c912904b9ade75e0ba1aeb` aprovou 21 testes de fonte, 18 no pacote, os dois roteiros Chromium e 15 estados com axe. Os roteiros verificaram pesquisa com acentos, referências como texto, reorganização e conclusão de assuntos e recuperação de respostas por pergunta.
 - O módulo ativo teve SHA-256 `d7b3e35145ebe54e118c0649cbe70aded52a90e2753be2958ab2a17996c3e2d7` no CI e no pacote local. Os cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access.
 
+## Voz local e leitura acessível
+
+- A revisão `c5532f7f46f6f61e549caf84657325aba37d6c8b` habilitou Voz e áudio, Leitura em voz alta (22), Pronúncia (29) e Leitura acessível (30). A reprodução exige a ação Ouvir e uma voz identificada pelo navegador como local no idioma selecionado. Quando só há vozes remotas, a reprodução permanece indisponível.
+- O Chromium usou vozes fictícias para verificar seleção local, rejeição de vozes remotas, repetições, interrupção e estado sem voz. A leitura acessível foi testada com texto literal, tamanho, alto contraste e guia de linha. Passaram 21 testes de fonte, 18 testes do pacote, dois roteiros Chromium e 18 estados axe. A saída audível no dispositivo continua em aberto. [Especificação de voz](https://wicg.github.io/speech-api/#dom-speechsynthesisvoice-localservice)
+- Os pacotes local e do CI tiveram SHA-256 `ffc121a64b58e0f3b2ea21ec9f81ac8ebbda2536fa99ec40174b82b7bbbafcd7`. A revisão foi ativada na homologação e os seis pedidos anônimos foram redirecionados ao Access.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 19 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 22 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Quinze estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Dezoito estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
