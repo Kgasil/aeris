@@ -1,6 +1,6 @@
 # M12 · Qualificação integrada do Aeris Redesign 3.0
 
-Registro de 01/12/2026. A revisão de código-fonte está em andamento. A qualificação do candidato, a revisão independente e o aceite do responsável permanecem em aberto. O critério de 90/100 será aplicado às evidências do candidato. [Roadmap](redesign-3-roadmap.md)
+Atualizado em 05/12/2026. A revisão de código-fonte e a homologação Web têm evidências por revisão. A qualificação do candidato, a revisão independente e o aceite do responsável permanecem em aberto. O critério de 90/100 será aplicado às evidências do candidato. [Roadmap](redesign-3-roadmap.md)
 
 ## Evidência disponível
 
@@ -10,7 +10,7 @@ Registro de 01/12/2026. A revisão de código-fonte está em andamento. A qualif
 | Preservação do Desktop | Os 50 IDs estão registrados com rotas, testes e verificações residuais. A leitura de perfil fictício 2.0 e o retorno ao snapshot anterior para Checklist com prazos foram exercitados. | [Matriz das 50 ferramentas](redesign-3-m12-source-matrix.md) · [Perfil anterior](redesign-3-m07-evidence.md#preferências-e-perfil-anterior) |
 | Ferramentas de distribuição | A regressão focal local aprovou 45 casos, incluindo DPAPI e mutex nativos, manifesto de arquivo, resposta OSV simulada, consentimento de IA externa e transporte local. O PowerShell analisou a sintaxe de `assurance.ps1`. | O teste de antivírus usa relatórios sintéticos. Antes do ajuste, hash do Defender divergente ou ausente e integridade pós-varredura ausente foram aceitos. Os três casos passaram a bloquear a evidência. |
 | Site institucional em [`c770eac`](https://github.com/Kgasil/aeris/commit/c770eac4facb431d6ae9b3e5e421c51fa7126ceb) | Nove combinações de idioma e tamanho no Chromium. Teclado, âncora histórica e feedback local passaram. | Prévia de fonte. A revisão humana, a navegação por leitor de tela e a promoção seguem abertas. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46562397815) |
-| Web privada | A base local passou em 11 testes com identidades simuladas. O estudo de capacidade conferiu os 50 IDs com o catálogo Desktop. | A homologação da Web requer um serviço privado implantado e revisão própria. [M09](redesign-3-m09-evidence.md) |
+| Web privada | A homologação protege a página, os recursos e as APIs. O catálogo preserva 50 cartões, com 43 entradas Web e sete fluxos de Desktop. O CI cobriu 21 testes de fonte, 18 do pacote, dois roteiros Chromium e 34 estados axe. | A resposta com uma conta de IA Free real e a saída audível no dispositivo continuam em aberto. [M09](redesign-3-m09-evidence.md) · [M10](redesign-3-m10-evidence.md) |
 
 O comando `python distribution/release-gate.py` retornou 1 e enumerou os nove itens pendentes do registro existente de `1.1.0rc1`. Os resultados históricos ali citados identificam outros candidatos. Os workflows Redesign 3.0 exercitam fonte, enquanto os workflows de empacotamento e retenção de rascunho existentes são restritos às suas próprias branches. [Registro de distribuição](../distribution/release-gate.json)
 

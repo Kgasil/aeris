@@ -36,6 +36,11 @@ Antes da promoção, conferir os fragmentos históricos adicionais que apontavam
 - Em [c7bfd2e](https://github.com/Kgasil/aeris/commit/c7bfd2e9d43649024624c52d830ff4f273e51702), o status do formulário permanece disponível à tecnologia assistiva, a prévia tem região nomeada e o seletor preserva o indicador nativo em cores forçadas. O teste em Chromium confirmou foco, revisão e o controle em alto contraste. O axe-core 4.14.0 registrou 31 regras aprovadas, zero violações e uma regra de contraste para revisão em cada um dos dez estados. [Workflow](https://github.com/Kgasil/aeris/actions/runs/46634257649) · [Relatórios e capturas](https://github.com/Kgasil/aeris/actions/runs/46634257649/artifacts/15480282488)
 - Os relatórios sinalizaram os mesmos sete elementos para revisão de contraste. A inspeção das capturas PT-BR de desktop e celular e o cálculo conservador de luminância encontraram mínimo de 4,99:1 no texto do selo e 4,91:1 no título. O texto do seletor chegou a 14,10:1 e sua borda interna a 3,16:1. O exame abrange as duas capturas em português. A revisão dos demais enquadramentos e idiomas e o percurso em leitor de tela continuam abertos. [Contraste de texto](https://www.w3.org/WAI/WCAG22/Techniques/general/G18) · [Contraste de texto grande](https://www.w3.org/WAI/WCAG22/Techniques/general/G145)
 
+## Estado público descrito na prévia
+
+- A revisão `914d4b6f5d5c5e20fcf8b408bacafddb1ef515df` distingue as demonstrações públicas do Web Lab da homologação privada do Aeris Web. As descrições em PT-BR, inglês e espanhol informam que tarefas, notas e IA opcional com chave própria fazem parte da prévia privada.
+- Os testes estáticos verificaram 28 IDs, 74 chaves de interface e ausência de endereços do serviço privado. As verificações de interação e as amostras renderizadas com Chromium e axe passaram. [Workflow](https://github.com/Kgasil/aeris/actions/runs/47471822763)
+
 ## Próximas validações e reversão
 
 Antes de promover a prévia, revisar as capturas de celular e desktop, completar o percurso assistivo com leitor de tela, auditar redirecionamentos e links antigos de distribuição e aprovar o texto público. Qualquer link de login depende do serviço privado autenticado aprovado.

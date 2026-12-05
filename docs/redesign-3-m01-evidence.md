@@ -45,5 +45,10 @@ O código de [2fe5cb1](https://github.com/Kgasil/aeris/commit/2fe5cb14850b8c3d45
 
 O relógio começa na entrada do host depois do carregamento inicial do CLR. Os perfis eram novos, com cache do sistema fora do controle. Os registros incluem amostras dos processos do WebView2 sem somar páginas compartilhadas. Ainda faltam a referência aprovada, a integração de produção, o percurso com teclado e leitor de tela, a medição do aplicativo completo, o cliente Windows e a revisão de empacotamento e de direitos. [Resultados brutos](https://github.com/Kgasil/aeris/actions/runs/46635284639/artifacts/15481323301)
 
+## Prévia dos temas em Aparência
+
+- Em 05/12/2026, a janela do Redesign passou a mostrar amostras lado a lado dos temas Escuro e Claro com as cores da barra lateral, do cartão e do realce do HTML aprovado.
+- O Windows hospedado confirmou a exibição em 450 × 420, o uso de cada amostra e a alteração do tema apenas após Salvar. A revisão `803dcff7197f3f84aa7c174331ab66a01d63b0e3` passou em 13 testes do Redesign e 31 testes de experiência. [Workflow M01](https://github.com/Kgasil/aeris/actions/runs/47471679268)
+
 ## Remaining
 Owner visual review; actual Windows client at DPI/scales and screen-reader behavior; full architecture comparison if a web wrapper is pursued; remaining 23-requirement stages unchanged. No grade or release certification. No modifications to main, releases or public site; no build or deployment. Next M02 may proceed in parallel with documented unresolved visual/architecture review only if owner chooses; preserve fallback.

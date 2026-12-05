@@ -62,9 +62,10 @@ jobs:
               height = min(760, screen_height-80)
               root.geometry(f"{width}x{height}+10+10"); root.update(); root.lift(); root.update()
               ready=round((time.perf_counter()-start)*1000,2)
-              def capture(name):
+              def capture(name, window=None):
                   root.update(); time.sleep(.2); root.update()
-                  x,y,w,h=root.winfo_rootx(),root.winfo_rooty(),root.winfo_width(),root.winfo_height()
+                  target = root if window is None else window
+                  x,y,w,h=target.winfo_rootx(),target.winfo_rooty(),target.winfo_width(),target.winfo_height()
                   assert x >= 0 and y >= 0 and x+w <= screen_width and y+h <= screen_height
                   command=f"""
           $ErrorActionPreference='Stop'
@@ -98,6 +99,13 @@ jobs:
               hub.dispatch("help"); root.update()
               hub.r3_nav_canvas.yview_moveto(1)
               capture("m01-help-and-sidebar.png")
+              hub.toggle_theme()
+              hub.open_appearance()
+              appearance = hub.appearance_window.window
+              appearance.geometry(f"{min(620, screen_width-96)}x{min(580, screen_height-96)}+30+30")
+              appearance.lift()
+              capture("m01-appearance-themes.png", appearance)
+              appearance.destroy()
               (e/"m01-metrics.json").write_text(json.dumps({"scope":"hosted source UI, no AI or packaged installer; not end-user benchmark","startup_ms":ready,"expanded_content_px":width,"collapsed_content_px":collapsed,"tool_count":len(hub.modules),"tokens":TOKENS},indent=2),encoding="utf-8")
               root.destroy()
           '@ | python -

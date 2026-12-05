@@ -5,7 +5,7 @@ Atualizado em 05/12/2026. Branch `development/aeris-redesign-3`. O [roadmap ofic
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
 | M00 | Base documental concluída | Roadmap e hash do protótipo privado |
-| M01 | Tela inicial, navegação e Central de ajuda revisadas com o HTML aprovado | [Relatório](redesign-3-m01-evidence.md). Revisão das demais telas, acessibilidade no cliente e aceitação de arquitetura pendentes. |
+| M01 | Tela inicial, navegação, Ajuda e amostras de Aparência revisadas com o HTML aprovado | [Relatório](redesign-3-m01-evidence.md). Revisão das demais telas, acessibilidade no cliente e aceitação de arquitetura pendentes. |
 | M02 | Fonte verificada | [Relatório](redesign-3-m02-evidence.md). Instalação e desinstalação físicas pendentes. |
 | M03 | Fonte e benchmark local verificados | [Relatório](redesign-3-m03-evidence.md). Provedor real e testes em mais máquinas/modelos pendentes. |
 | M04 | Diagnóstico de reconexão verificado e teste de saída em fonte | [Relatório](redesign-3-m04-evidence.md). Reconhecimento, saída audível e escolha de dispositivo por operação pendentes de homologação ou implementação. |
@@ -84,3 +84,4 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 
 - A Biblioteca liga 33 operações e seis áreas de trabalho aos respectivos cartões. Espaço de trabalho, Linha do tempo e Busca passaram em 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 30 estados com axe. Os seis pedidos sem sessão continuaram a exigir login. [Relatório M10](redesign-3-m10-evidence.md#espaços-de-trabalho-linha-do-tempo-e-busca)
 - A revisão ativa cobre os 50 cartões com 37 ferramentas em diálogos, seis destinos Web e sete orientações de uso no Desktop. Passaram 21 testes de fonte, 18 do bundle, dois roteiros Chromium e 34 estados com axe. [Relatório M10](redesign-3-m10-evidence.md#catálogo-de-50-ferramentas-e-fluxos-de-texto)
+- O Windows hospedado verificou as amostras de tema do Desktop e a aplicação explícita da preferência. A prévia institucional em três idiomas já descreve corretamente a homologação privada. [Desktop](redesign-3-m01-evidence.md#prévia-dos-temas-em-aparência) · [Prévia institucional](redesign-3-m11-evidence.md#estado-público-descrito-na-prévia)
