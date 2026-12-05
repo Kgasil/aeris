@@ -73,6 +73,27 @@ class ShellTests(unittest.TestCase):
         self.assertEqual(self.h.home_composer.itemcget(self.h.home_composer.shape,"fill"),TOKENS["Claro"]["surface"])
         self.h.toggle_theme();self.root.update()
         self.assertEqual(self.h.settings.appearance.theme,"Escuro")
+    def test_appearance_theme_samples_keep_selection_unapplied_until_save(self):
+        self.h.open_appearance()
+        appearance = self.h.appearance_window
+        appearance.window.geometry('450x420')
+        self.root.update()
+        dark, light = (appearance.theme_previews[name] for name in ('Escuro', 'Claro'))
+        self.assertLess(dark.winfo_rootx(), light.winfo_rootx())
+        for name, sample in appearance.theme_previews.items():
+            self.assertGreater(sample.winfo_width(), 60)
+            self.assertEqual(sample.cget('background').lower(), TOKENS[name]['bg'])
+            for role in ('sidebar', 'surface', 'accent'):
+                self.assertEqual(sample.itemcget(role, 'fill').lower(), TOKENS[name][role])
+        appearance.theme_controls['Claro'].invoke()
+        self.root.update()
+        self.assertEqual(appearance.theme.get(), 'Claro')
+        self.assertEqual(self.h.settings.appearance.theme, 'Escuro')
+        self.assertEqual(self.root.cget('bg').lower(), TOKENS['Escuro']['bg'])
+        appearance.save()
+        self.root.update()
+        self.assertEqual(Settings(self.h.settings.path).appearance.theme, 'Claro')
+        self.assertEqual(self.root.cget('bg').lower(), TOKENS['Claro']['bg'])
     def test_draft_handoff_no_automatic_send(self):
         self.h.home_input.insert("1.0","Exemplo de pergunta")
         with patch.object(self.h.conversation,"send") as send:

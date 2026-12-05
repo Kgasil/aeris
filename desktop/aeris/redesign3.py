@@ -194,6 +194,8 @@ class HomeSurface(tk.Canvas):
 
 class RedesignHub(ExperienceHub):
     """Use all legacy module dispatch/consent logic; replace only the outer shell."""
+    theme_preview_tokens = TOKENS
+
     def __init__(self, root, settings=None):
         self._icons={}
         self._r3_ready=False

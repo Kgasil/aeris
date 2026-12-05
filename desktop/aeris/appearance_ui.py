@@ -3,7 +3,7 @@ from dataclasses import asdict, replace
 import tkinter as tk
 from aeris.window_lifecycle import trace_window
 from tkinter import ttk,messagebox
-from aeris.settings import Appearance,CORNERS,SIZES,FAVORITES,THEMES
+from aeris.settings import Appearance,CORNERS,SIZES,FAVORITES
 from aeris.theme import PALETTES
 
 class AppearanceWindow:
@@ -36,8 +36,27 @@ class AppearanceWindow:
         frame=self.scroll_content(general)
         ttk.Label(frame,text='Tema do aplicativo',style='Experience.Subtitle.TLabel').pack(anchor='w',pady=(0,4))
         themes=ttk.Frame(frame); themes.pack(fill='x',pady=(0,12))
-        for name in ('Escuro','Claro'):
-            ttk.Radiobutton(themes,text=name+(' (padrão)' if name=='Escuro' else ''),value=name,variable=self.theme).pack(side='left',padx=(0,12))
+        self.theme_previews = {}
+        self.theme_controls = {}
+        preview_tokens = getattr(hub, 'theme_preview_tokens', None)
+        for column, name in enumerate(('Escuro', 'Claro')):
+            label = name + (' (padrão)' if name == 'Escuro' else '')
+            if preview_tokens is None:
+                radio = ttk.Radiobutton(themes, text=label, value=name, variable=self.theme)
+                radio.pack(side='left', padx=(0, 12))
+            else:
+                themes.columnconfigure(column, weight=1, uniform='theme')
+                card = ttk.Frame(themes)
+                card.grid(row=0, column=column, sticky='ew', padx=(0, 8) if column == 0 else 0)
+                radio = ttk.Radiobutton(card, text=label, value=name, variable=self.theme)
+                radio.pack(anchor='w')
+                token = preview_tokens[name]
+                sample = tk.Canvas(card, width=1, height=62, background=token['bg'],
+                                   highlightthickness=1, highlightbackground=token['line'])
+                sample.pack(fill='x', pady=(3, 0))
+                sample.bind('<Configure>', lambda event, colors=token: self.theme_sample(event, colors))
+                self.theme_previews[name] = sample
+            self.theme_controls[name] = radio
         ttk.Label(frame,text='Painel e atalho flutuante',style='Experience.Subtitle.TLabel').pack(anchor='w',pady=(0,4))
         for text,var in [('Painel rápido no Hub',self.enabled),('Ícone flutuante Spotlight',self.floating),('Manter sobre outras janelas (oculte antes de jogar)',self.topmost)]:
             ttk.Checkbutton(frame,text=text,variable=var).pack(anchor='w',pady=2)
@@ -59,6 +78,23 @@ class AppearanceWindow:
         for v in (self.corner,self.panel,self.icon,self.opacity,self.enabled,self.floating,self.topmost,self.theme): trace_window(self.window, v, self.preview)
         self.bind_scroll_children(frame)
         self.bind_scroll_children(favorite_content)
+
+    @staticmethod
+    def theme_sample(event, colors):
+        canvas = event.widget
+        canvas.delete('all')
+        width, height = event.width, event.height
+        if width < 60 or height < 35:
+            return
+        rail = round(width * .24)
+        canvas.create_rectangle(1, 1, rail, height - 1, fill=colors['sidebar'], outline='', tags='sidebar')
+        canvas.create_rectangle(6, 14, rail - 6, 22, fill=colors['soft'], outline='', tags='selection')
+        canvas.create_rectangle(rail + 8, 12, width - 9, height - 11,
+                                fill=colors['surface'], outline=colors['line'], tags='surface')
+        canvas.create_rectangle(rail + 15, 20, width - 17, 24, fill=colors['muted'], outline='', tags='text')
+        canvas.create_rectangle(max(rail + 15, width - 57), height - 28, width - 17, height - 17,
+                                fill=colors['accent'], outline='', tags='accent')
+
     def open_feedback(self):
         from aeris.feedback_ui import FeedbackWindow
         if self.feedback is not None and self.feedback.window.winfo_exists():
