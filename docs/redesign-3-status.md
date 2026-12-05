@@ -1,6 +1,6 @@
 # Aeris Redesign 3.0 — progresso verificável
 
-Atualizado em 04/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
+Atualizado em 05/12/2026. Branch `development/aeris-redesign-3`. O [roadmap oficial](redesign-3-roadmap.md) contém o escopo e os critérios. Situação de código-fonte e homologação registradas por etapa.
 
 | Marco | Situação | Evidência ou dependência |
 | --- | --- | --- |
@@ -78,4 +78,8 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 - A etapa de Voz e áudio, Pronúncia e Leitura acessível passou com vozes simuladas. O teste de saída audível no dispositivo permanece aberto. [Relatório M10](redesign-3-m10-evidence.md#voz-local-e-leitura-acessível)
 - A etapa de Reuniões, Prateleira temporária e Metadados passou em 21 testes de fonte, 18 testes do pacote, dois roteiros Chromium e 21 estados com axe. [Relatório M10](redesign-3-m10-evidence.md#atas-de-reunião-e-ferramentas-de-arquivos)
 - A etapa de Lembretes, Favoritos de links e Documentos passou nos dois roteiros Chromium e em 24 estados axe, incluindo verificação de prazo simulado e leitura de texto UTF-8. [Relatório M10](redesign-3-m10-evidence.md#lembretes-favoritos-de-links-e-documentos)
-- A revisão atual acrescenta rascunhos de tradução e comandos, além de seleção explícita de contexto. Passaram 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 27 estados axe. [Relatório M10](redesign-3-m10-evidence.md#rascunhos-de-tradução-comandos-e-contexto)
+- A etapa de tradução, comandos e seleção explícita de contexto passou em 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 27 estados axe. [Relatório M10](redesign-3-m10-evidence.md#rascunhos-de-tradução-comandos-e-contexto)
+
+## Checkpoint de 05/12/2026
+
+- A Biblioteca liga 33 operações e seis áreas de trabalho aos respectivos cartões. Espaço de trabalho, Linha do tempo e Busca passaram em 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 30 estados com axe. Os seis pedidos sem sessão continuaram a exigir login. [Relatório M10](redesign-3-m10-evidence.md#espaços-de-trabalho-linha-do-tempo-e-busca)
