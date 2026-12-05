@@ -45,13 +45,19 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - A Biblioteca abriu Expandir texto (19) com regras locais na aba, E-mail (24) com rascunhos em três idiomas e Análise de links (47) com inspeção estrutural. A análise é feita no navegador e a saída omite credenciais, caminho e conteúdo da consulta. Os rascunhos podem ser copiados manualmente. A amostra de paridade conferiu 26 rascunhos Web com a função usada no Desktop.
 - O primeiro teste Chromium da revisão confundiu o texto explicativo com um valor fictício da URL. Com valores de teste inequívocos, os dois roteiros e os dez estados axe passaram. Os 18 testes de acesso e conversa passaram na fonte e no bundle.
 - A revisão `0109954ccb707f678e20611915e9d001832e1ede` foi ativada na homologação depois de confirmar o SHA-256 `f3b0163d010ae48b1c0fbb497c2c84de3a0a438e2bd74deefc2f4f87c884ad51` no CI e no pacote local. Cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access após a ativação.
-- O próximo recorte de operações locais é avaliar o reaproveitamento do leitor de CSV em Painéis (37) e Relatórios (38). O teste da primeira resposta de IA usando um projeto Free real continua registrado na qualificação.
+- O teste da primeira resposta de IA usando um projeto Free real continua registrado na qualificação.
+
+## Painéis e relatórios de CSV
+
+- Os IDs 36, 37 e 38 compartilham a validação de CSV. Painéis organiza contagem, soma ou média por categoria e conserva o sinal dos resultados. Relatórios descreve colunas, células ausentes e duplicatas, com prévia e download explícito em TXT. A agregação está no painel.
+- A primeira compilação introduziu uma dependência interna do empacotador no módulo do navegador. O CI identificou a falha no fluxo anterior de Análise de dados. A revisão `b645c4428d47bb065305c92fc4b0c585e3e7c931` aprovou 21 testes de fonte, 18 do pacote e os dois roteiros Chromium. Os testes verificaram o arquivo baixado, a substituição de dados, valores positivos e negativos e os limites do analisador.
+- A homologação recebeu a revisão depois de confirmar o SHA-256 `2c9f98f33cf35784716450a76754b0ce086a72c11763b6c66af5306d0943c61b`. Cinco GETs e o POST de conversa sem sessão foram redirecionados ao Access. A captura do painel vem do CI com dados fictícios.
 
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 14 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 16 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
 | UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Dez estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
