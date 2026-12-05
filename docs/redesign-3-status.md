@@ -71,5 +71,5 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 
 ## Checkpoint de 04/12/2026
 
-- A homologação Web inicia em tema escuro e oferece a opção clara na barra superior e em Aparência. A Biblioteca liga 11 operações locais e quatro áreas de trabalho aos seus cartões, com os 50 IDs preservados. Privacidade explica as permissões vigentes e limpa os dados da aba após confirmação. [Relatório M10](redesign-3-m10-evidence.md#tema-escuro-e-novas-ferramentas-locais)
-- A versão ativada passou nos 18 testes de fonte e pacote, nos dois roteiros Chromium e em sete estados automatizados com axe. Após ativar, os seis pedidos sem sessão continuaram a exigir login. A amostra automatizada de conversas usa provedores simulados. [Relatório M10](redesign-3-m10-evidence.md#tema-escuro-e-novas-ferramentas-locais)
+- A homologação Web inicia em tema escuro e oferece a opção clara na barra superior e em Aparência. A Biblioteca liga 14 operações locais e quatro áreas de trabalho aos seus cartões, com os 50 IDs preservados. Privacidade explica as permissões vigentes e limpa os dados da aba após confirmação. [Relatório M10](redesign-3-m10-evidence.md#tema-escuro-e-novas-ferramentas-locais)
+- A versão ativa passou nos 18 testes de fonte e pacote, nos dois roteiros Chromium e em dez estados automatizados com axe. Após ativar, os seis pedidos sem sessão continuaram a exigir login. A amostra automatizada de conversas usa provedores simulados. [Relatório M10](redesign-3-m10-evidence.md#expansão-de-texto-rascunhos-de-e-mail-e-análise-de-links)

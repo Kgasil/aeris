@@ -40,13 +40,20 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - O Chromium verificou os oito fluxos, os dados da aba, a confirmação de limpeza, os seletores de tema e a preservação de dois rascunhos. O primeiro ensaio expôs o comportamento nativo da tecla Esc no campo de busca. O segundo detectou contraste insuficiente de rótulos no menu claro expandido. A revisão `c27dbb141d2444ac51a9f5a1eb52f7c7c8e15f80` aprovou os dois roteiros, os sete estados axe com regras WCAG A e AA e os 18 testes tanto na fonte quanto no bundle.
 - O pacote local e o do CI privado coincidiram no SHA-256 `24c721b520d1382bdba95e3d4dbfc2021535aa1fe984fa20fce32e688698d258`. A versão foi ativada no Worker de homologação com os três bindings conferidos. Os cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access. As capturas de Início, Tarefas e CSV foram produzidas no CI com dados fictícios.
 
+## Expansão de texto, rascunhos de e-mail e análise de links
+
+- A Biblioteca abriu Expandir texto (19) com regras locais na aba, E-mail (24) com rascunhos em três idiomas e Análise de links (47) com inspeção estrutural. A análise é feita no navegador e a saída omite credenciais, caminho e conteúdo da consulta. Os rascunhos podem ser copiados manualmente. A amostra de paridade conferiu 26 rascunhos Web com a função usada no Desktop.
+- O primeiro teste Chromium da revisão confundiu o texto explicativo com um valor fictício da URL. Com valores de teste inequívocos, os dois roteiros e os dez estados axe passaram. Os 18 testes de acesso e conversa passaram na fonte e no bundle.
+- A revisão `0109954ccb707f678e20611915e9d001832e1ede` foi ativada na homologação depois de confirmar o SHA-256 `f3b0163d010ae48b1c0fbb497c2c84de3a0a438e2bd74deefc2f4f87c884ad51` no CI e no pacote local. Cinco GETs e o POST de conversa sem sessão retornaram HTTP 302 para o Access após a ativação.
+- O próximo recorte de operações locais é avaliar o reaproveitamento do leitor de CSV em Painéis (37) e Relatórios (38). O teste da primeira resposta de IA usando um projeto Free real continua registrado na qualificação.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 11 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, controles de privacidade e 14 operações locais exercitados no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Sete estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Dez estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
