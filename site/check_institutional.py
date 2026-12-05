@@ -20,7 +20,8 @@ class Page(HTMLParser):
 
 
 def check_site():
-    page = Page((ROOT / 'index.html').read_text(encoding='utf-8'))
+    html = (ROOT / 'index.html').read_text(encoding='utf-8')
+    page = Page(html)
     ids = [attrs['id'] for _, attrs in page.elements if 'id' in attrs]
     assert len(ids) == len(set(ids)), 'Duplicate HTML IDs'
     assert sum(tag == 'h1' for tag, _ in page.elements) == 1
@@ -45,6 +46,7 @@ def check_site():
                 assert (ROOT / path).resolve().is_relative_to(ROOT.resolve())
                 assert (ROOT / path).is_file(), path
     assets = (ROOT / 'content.js').read_text(encoding='utf-8')
+    assert not re.search(r'workers\.dev|cloudflareaccess\.com', html + assets, re.I), 'Private service address in public preview'
     translations = json.loads(assets.split('const AERIS_COPY =', 1)[1].strip().removesuffix(';'))
     keys = {attrs[key] for _, attrs in page.elements for key in ('data-t', 'data-a') if key in attrs}
     assert {'es', 'en', 'pt-BR'} == set(translations)
