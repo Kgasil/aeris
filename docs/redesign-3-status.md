@@ -83,3 +83,4 @@ As validações físicas e os acessos externos permanecem em aberto. Incrementos
 ## Checkpoint de 05/12/2026
 
 - A Biblioteca liga 33 operações e seis áreas de trabalho aos respectivos cartões. Espaço de trabalho, Linha do tempo e Busca passaram em 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 30 estados com axe. Os seis pedidos sem sessão continuaram a exigir login. [Relatório M10](redesign-3-m10-evidence.md#espaços-de-trabalho-linha-do-tempo-e-busca)
+- A revisão ativa cobre os 50 cartões com 37 ferramentas em diálogos, seis destinos Web e sete orientações de uso no Desktop. Passaram 21 testes de fonte, 18 do bundle, dois roteiros Chromium e 34 estados com axe. [Relatório M10](redesign-3-m10-evidence.md#catálogo-de-50-ferramentas-e-fluxos-de-texto)

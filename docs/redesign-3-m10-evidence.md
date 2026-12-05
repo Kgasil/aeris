@@ -90,13 +90,19 @@ Em 03/12/2026, o responsável autorizou iniciar a interface Web pelo HTML aprova
 - Na revisão `b4e3240dd750c3e1b204100a1ba979ee8392a79f`, o Chromium verificou abertura da calculadora a partir de um espaço, eventos com horário e busca de uma nota pelo conteúdo. Passaram 21 testes de fonte, 18 testes do pacote, dois roteiros Chromium e 30 estados axe.
 - O pacote ativo coincide com o SHA-256 `41995b7c24eac43a64b7cdbcce7fe3d78d693fb43472663def759c164c1d768a` do CI. As seis rotas sem sessão foram redirecionadas ao Access.
 
+## Catálogo de 50 ferramentas e fluxos de texto
+
+- Fluxos de trabalho (05) e Rotinas (10) reutilizam as regras de expansão e ajuste de espaços já abertas na Web. Área de transferência (17) guarda trechos colados voluntariamente. Revisão de código (35) oferece verificações textuais para Python. A validação sintática completa segue no Desktop.
+- A revisão `f4858d7556bd43a1deba3d94a6ed83afbbe37a70` verificou os 50 cartões, sendo 37 ferramentas com diálogos Web, seis cartões com destinos Web e sete dependentes de recursos nativos. Os testes conferiram a recuperação de um trecho, os avisos por linha e a proposta de nota sem salvar automaticamente. Passaram 21 testes de fonte, 18 no pacote, dois roteiros Chromium e 34 estados axe.
+- O módulo ativo coincide com o SHA-256 `c9b232f399b4be371298edd44f04b3b63d631902169c603acb5c9f8ab5d5e668` do CI. Após a ativação, os cinco GETs e o POST anônimos retornaram HTTP 302 para o Access.
+
 ## Qualificação da Web
 
 | Critério do roadmap | Evidência disponível | Pendente para o aceite |
 | --- | --- | --- |
-| Funcionalidade e 50 ferramentas | Catálogo com IDs, busca e detalhes. Tarefas, Anotações, Reuniões, controles de privacidade e 33 operações na própria Web exercitadas no Chromium. | Executar os percursos restantes e verificar os encaminhamentos ao Desktop. |
+| Funcionalidade e 50 ferramentas | 43 entradas Web e sete orientações para Desktop no catálogo, com os 50 IDs preservados. Roteiros cobrindo as ferramentas e os principais percursos. | Verificar a paridade integral de recursos nativos, os guias por ferramenta e o encaminhamento público para Desktop. |
 | IA, voz e desempenho | Conversa com dois provedores simulados, retorno de erros e prazo da solicitação verificados. | Medir inferência em planos Free reais e verificar voz, captura e tempos no navegador do responsável. |
-| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Trinta estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
+| UX e acessibilidade | Paletas, menu e pontos de quebra verificados. Trinta e quatro estados passaram no axe com regras WCAG A e AA. | Comparar as demais telas com a referência e validar leitor de tela e navegadores adicionais. |
 | Privacidade e segurança | MFA, origem protegida, revogação, chave em memória e limites de requisição verificados. | Verificar expiração natural, segunda identidade e política de registros do Access. |
 | Distribuição e confiabilidade | Pacote local conferido pelo SHA-256 do CI e ativado no Worker de homologação. | Qualificar o candidato final e exercitar a recuperação do serviço. |
 | Ajuda, localização e suporte | Guia de APIs em português com links oficiais, requisitos de conta e cotas. | Verificar demais guias, idiomas e fluxo de suporte da Web. |
