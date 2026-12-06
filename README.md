@@ -243,10 +243,3 @@ A pedido explícito do titular, a revisão terms1 foi disponibilizada publicamen
 
 O catálogo é a referência institucional para o estado atual; registros históricos e avisos específicos deste repositório permanecem aplicáveis. Em caso de divergência, prevalece o estado mais restritivo. / The catalog is the institutional reference for current status; this repository's historical records and specific notices remain applicable. If records disagree, the most restrictive state prevails.
 <!-- graal-governance-v1:end -->
-
-<!-- kg-vinculum-20261206 -->
-## Vinculum — Connection & Automation
-
-Nova frente comercial transversal da K&G Vision: automação multissetorial de atendimento, vendas, manutenção, reparos e agendamentos pelo WhatsApp. Demonstrações públicas ilustrativas; consultas para propostas de assinatura abertas, ativação condicionada à validação técnica. Os cinco pilares GRAAL e os estados de segurança, licenças e distribuição existentes permanecem inalterados. / New cross-cutting commercial initiative: multi-industry WhatsApp automation for service, sales, maintenance, repairs and scheduling. Illustrative public demos; subscription inquiries open, activation subject to technical validation. Existing five GRAAL pillars and distribution, licensing and security statuses remain unchanged.
-
-[Site / Website](https://kgasil.github.io/vinculum/) · [Roadmap](https://github.com/Kgasil/kgasil.github.io/blob/main/vinculum/README.md)
