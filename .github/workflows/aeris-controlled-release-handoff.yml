@@ -1,19 +1,19 @@
-name: Aeris controlled release handoff
+name: Aeris Redesign 3 controlled qualification (evidence only)
 on:
   push:
-    branches: [aeris-controlled-release-handoff]
+    branches: [aeris-redesign3-controlled-build]
     paths:
       - 'validation/candidate-authorization.json'
 permissions:
   contents: read
 concurrency:
-  group: aeris-controlled-release-handoff
+  group: aeris-redesign3-controlled-build
   cancel-in-progress: false
 jobs:
   candidate-build:
-    if: github.ref == 'refs/heads/aeris-controlled-release-handoff'
+    if: github.ref == 'refs/heads/aeris-redesign3-controlled-build'
     permissions:
-      contents: write
+      contents: read
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
@@ -149,37 +149,6 @@ jobs:
           $ErrorActionPreference = 'Stop'
           python distribution/check-scan-evidence.py candidate-evidence $env:GITHUB_SHA --diagnostic-draft
           if ($LASTEXITCODE -ne 0) { throw 'Candidate antivirus evidence incomplete or failed; release remains blocked' }
-      - name: Preserve verified candidate in unpublished draft only
-        if: success()
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $e = Join-Path $PWD 'candidate-evidence'
-          $stages = @(Get-ChildItem -LiteralPath distribution/out -Directory)
-          if ($stages.Count -ne 1) { throw 'Ambiguous candidate staging' }
-          $stage = $stages[0].FullName
-          $inventory = @(Get-Content -LiteralPath (Join-Path $e 'artifact-inventory.json') -Raw | ConvertFrom-Json)
-          $assets = @()
-          foreach ($name in @('Aeris-1.1.0rc1-Windows-x64-Setup.exe','Aeris-1.1.0rc1-Windows-x64-portable.zip')) {
-            $entry = @($inventory | Where-Object { $_.name -ceq $name })
-            $p = Join-Path $stage $name
-            if ($entry.Count -ne 1 -or (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLowerInvariant() -cne $entry[0].sha256) { throw 'Final package hash mismatch' }
-            $assets += $p
-          }
-          $assets += (Join-Path $e 'SHA256SUMS.txt')
-          $assets += (Join-Path $e 'artifact-inventory.json')
-          $assets += (Join-Path $e 'assurance.json')
-          $assets += (Join-Path $e 'microsoft-source-match.json')
-          $assets += (Join-Path $e 'clamav-assurance.json')
-          $assets += (Join-Path $e 'dependency-advisories.json')
-          $diagnostic = Join-Path $e 'defender-diagnostic/scan-status.json'
-          if (Test-Path -LiteralPath $diagnostic -PathType Leaf) { $assets += $diagnostic }
-          $tag = 'aeris-desktop-1.1.0rc1-controlled-' + $env:GITHUB_RUN_ID
-          $notes = 'Controlled unpublished candidate. Source baseline d6e03bc; workflow commit ' + $env:GITHUB_SHA + '. CI antivirus evidence gate passed for draft retention only; consult ordinary and any separate diagnostic scan status for these exact hashes. Native acceptance, licenses, final quality score and all release gates still require independent review. Do not publish until all requirements are satisfied.'
-          gh release create $tag @assets --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'Aeris 1.1.0 RC1 - controlled candidate (draft)' --notes $notes --draft --prerelease
-          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; no public release' }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
