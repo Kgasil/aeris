@@ -4,8 +4,8 @@ import re
 import sys
 from pathlib import Path
 
-SETUP = "Aeris-1.1.0rc1-Windows-x64-Setup.exe"
-PORTABLE = "Aeris-1.1.0rc1-Windows-x64-portable.zip"
+SETUP = "Aeris-3.0.0rc1-Windows-x64-Setup.exe"
+PORTABLE = "Aeris-3.0.0rc1-Windows-x64-portable.zip"
 TARGETS = {SETUP, PORTABLE, "Aeris"}
 OK = "COMPLETED_NO_THREATS_REPORTED"
 

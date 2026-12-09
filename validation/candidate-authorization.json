@@ -1,9 +1,13 @@
 {
-  "schema": 1,
-  "source_commit": "804fa1f7b7700d41d5e6670e8d89b253c3244314",
-  "owner_authorized_build": true,
-  "owner_reviewed_terms": true,
-  "microsoft_entitlement_reviewed": true,
-  "controlled_retention_authorized": true,
+  "schema": 2,
+  "version": "3.0.0rc1",
+  "source_commit": "0000000000000000000000000000000000000000",
+  "owner_authorized_build": false,
+  "owner_reviewed_terms": false,
+  "microsoft_entitlement_reviewed": false,
+  "controlled_retention_authorized": false,
+  "private_retention_confirmed": false,
+  "zero_additional_cost_confirmed": false,
+  "compiler_license_reviewed": false,
   "release_approved": false
 }

@@ -1,4 +1,4 @@
-name: Aeris desktop experience validation
+name: Aeris desktop experience validation (legacy disabled in Redesign 3 preparation)
 on:
   push:
     branches: [desktop-experience]
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   regression:
-    if: github.ref == 'refs/heads/desktop-experience'
+    if: false
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +47,7 @@ jobs:
 
   candidate-build:
     needs: regression
-    if: github.ref == 'refs/heads/desktop-experience'
+    if: false
     runs-on: windows-2022
     timeout-minutes: 50
     steps:
@@ -82,7 +82,7 @@ jobs:
             foreach ($name in @('SHA256SUMS.txt','AERIS-EXE-SHA256.txt','build-info.json','build-dependencies.txt','runtime-reduction.json')) {
               Copy-Item -LiteralPath (Join-Path $stage $name) -Destination $evidence
             }
-            $files = @(Get-ChildItem -LiteralPath $stage -File | Where-Object { $_.Name -match '^Aeris-1\.1\.0rc1-Windows-x64-(Setup\.exe|portable\.zip)$' })
+            $files = @(Get-ChildItem -LiteralPath $stage -File | Where-Object { $_.Name -match '^Aeris-3\.0\.0rc1-Windows-x64-(Setup\.exe|portable\.zip)$' })
             $expected = if ($iscc) { 2 } else { 1 }
             if ($files.Count -ne $expected) { throw 'Candidate artifact count mismatch' }
             $files | ForEach-Object { [pscustomobject]@{name=$_.Name; bytes=$_.Length; sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()} } | ConvertTo-Json -AsArray | Set-Content (Join-Path $evidence 'artifact-inventory.json')

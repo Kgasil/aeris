@@ -56,7 +56,7 @@ Filename: "{app}\Aeris.exe"; Parameters: "--configure-ai"; Description: "{cm:Set
 function InitializeSetup(): Boolean;
 begin
   { Silent deployment requires explicit acceptance of this revision. }
-  Result := not WizardSilent or (ExpandConstant('{param:ACCEPTTERMS|}') = 'RC1-1.1-TERMS1');
+  Result := not WizardSilent or (ExpandConstant('{param:ACCEPTTERMS|}') = 'RC1-3.0-TERMS1');
 end;
 
 procedure CurPageChanged(CurPageID: Integer);

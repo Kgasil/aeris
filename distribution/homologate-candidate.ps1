@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 if (-not $ConfirmDisposableRunner -or $env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:OS -ne 'Windows_NT' -or $env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Disposable GitHub-hosted Windows x64 runner required' }
 $stagePath = (Resolve-Path -LiteralPath $Stage).Path
 $evidencePath = (Resolve-Path -LiteralPath $Evidence).Path
-$version = '1.1.0rc1'
+$version = '3.0.0rc1'
 $setupName = "Aeris-$version-Windows-x64-Setup.exe"
 $portableName = "Aeris-$version-Windows-x64-portable.zip"
 $setup = Join-Path $stagePath $setupName
@@ -55,7 +55,7 @@ try {
     if ($denied.ExitCode -eq 0 -or (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $data)) { throw 'Silent install without explicit terms acceptance was not safely refused' }
     $result.checks.silent_terms_refusal = 'PASS'
     # The isolated CI test explicitly accepts this revision for synthetic testing only.
-    $setupArgs += '/ACCEPTTERMS=RC1-1.1-TERMS1'
+    $setupArgs += '/ACCEPTTERMS=RC1-3.0-TERMS1'
     Invoke-Installer $setup (Join-Path $evidencePath 'install.log') $setupArgs
     Assert-Hash $exe $exeHash
     $result.checks.install = 'PASS'

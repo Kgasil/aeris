@@ -2,13 +2,13 @@
 import json,re,subprocess,sys
 from pathlib import Path
 AUTH="validation/candidate-authorization.json"
-FIELDS={"schema","source_commit","owner_authorized_build","owner_reviewed_terms","microsoft_entitlement_reviewed","controlled_retention_authorized","release_approved"}
+FIELDS={"schema","version","private_retention_confirmed","zero_additional_cost_confirmed","compiler_license_reviewed","source_commit","owner_authorized_build","owner_reviewed_terms","microsoft_entitlement_reviewed","controlled_retention_authorized","release_approved"}
 
 def validate(row, parent, changed):
-    if (not isinstance(row,dict) or set(row)!=FIELDS or type(row["schema"]) is not int or row["schema"]!=1
+    if (not isinstance(row,dict) or set(row)!=FIELDS or type(row["schema"]) is not int or row["schema"]!=2 or row["version"]!="3.0.0rc1"
         or not re.fullmatch(r"[0-9a-f]{40}",parent) or row["source_commit"]!=parent
         or changed!=[AUTH] or row["release_approved"] is not False
-        or any(row[k] is not True for k in ("owner_authorized_build","owner_reviewed_terms","microsoft_entitlement_reviewed","controlled_retention_authorized"))):
+        or any(row[k] is not True for k in ("owner_authorized_build","owner_reviewed_terms","microsoft_entitlement_reviewed","controlled_retention_authorized","private_retention_confirmed","zero_additional_cost_confirmed","compiler_license_reviewed"))):
         raise ValueError("Explicit authorization for exact parent, with authorization-only commit, required")
 
 def git(*args):

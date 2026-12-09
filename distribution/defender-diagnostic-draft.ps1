@@ -22,8 +22,8 @@ $report.scanner_signature_verified=$true
 $report.antivirus_enabled=$true
 $report.ordinary_scan_status='INCONCLUSIVE'
 New-Item -ItemType Directory -Path candidate-evidence/defender-diagnostic -Force | Out-Null
-$setup=Join-Path $root 'Aeris-1.1.0rc1-Windows-x64-Setup.exe'
-$portable=Join-Path $root 'Aeris-1.1.0rc1-Windows-x64-portable.zip'
+$setup=Join-Path $root 'Aeris-3.0.0rc1-Windows-x64-Setup.exe'
+$portable=Join-Path $root 'Aeris-3.0.0rc1-Windows-x64-portable.zip'
 $bundle=Join-Path $root 'dist\Aeris'
 $inventory=@(Get-Content -LiteralPath candidate-evidence/artifact-inventory.json -Raw | ConvertFrom-Json)
 $hashes=[ordered]@{}

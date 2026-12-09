@@ -8,8 +8,8 @@ $stagePath=(Resolve-Path -LiteralPath $Stage).Path
 $e=(Resolve-Path -LiteralPath $Evidence).Path
 $bundle=Join-Path $stagePath 'dist\Aeris'
 $exe=Join-Path $bundle 'Aeris.exe'
-$setup=Join-Path $stagePath 'Aeris-1.1.0rc1-Windows-x64-Setup.exe'
-$portable=Join-Path $stagePath 'Aeris-1.1.0rc1-Windows-x64-portable.zip'
+$setup=Join-Path $stagePath 'Aeris-3.0.0rc1-Windows-x64-Setup.exe'
+$portable=Join-Path $stagePath 'Aeris-3.0.0rc1-Windows-x64-portable.zip'
 $report=[ordered]@{commit=$env:GITHUB_SHA;utc=[DateTime]::UtcNow.ToString('o');scope='Hosted runner; evidence only, not certification';release_approved=$false}
 function Save-Report { $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $e 'assurance.json') -Encoding utf8 }
 try {
