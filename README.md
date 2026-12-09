@@ -243,3 +243,11 @@ A pedido explícito do titular, a revisão terms1 foi disponibilizada publicamen
 
 O catálogo é a referência institucional para o estado atual; registros históricos e avisos específicos deste repositório permanecem aplicáveis. Em caso de divergência, prevalece o estado mais restritivo. / The catalog is the institutional reference for current status; this repository's historical records and specific notices remain applicable. If records disagree, the most restrictive state prevails.
 <!-- graal-governance-v1:end -->
+
+
+<!-- kg-iris-independent -->
+### Soluções independentes da K&G Vision / Independent K&G Vision solutions
+
+[Nexus](https://kgasil.github.io/nexus/) · [Vinculum](https://kgasil.github.io/vinculum/) · [Iris](https://kgasil.github.io/iris/)
+
+Iris — Human-Centered AI Assistance: assistência conversacional contextual por voz e tela, em concepção, com acessibilidade desde o início. Não integra os cinco pilares do GRAAL. / Real-time contextual AI assistance, concept stage, with accessibility by design. Separate from the five GRAAL pillars.
