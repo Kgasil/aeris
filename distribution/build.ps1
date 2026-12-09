@@ -38,6 +38,7 @@ try {
     Invoke-Checked $python @('-m','compileall','-q','aeris','tests','main.py')
     Invoke-Checked $python @('-m','unittest','discover','-v')
     Invoke-Checked $python @('main.py','--self-test-full')
+    Invoke-Checked $python @('main.py','--self-test-redesign-3')
     $version = & $python -c 'from aeris import __version__; print(__version__)'
     if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+(a|rc)\d+$') { throw 'Invalid build version' }
     $dist = Join-Path $stage 'dist'
@@ -70,6 +71,9 @@ try {
     $process = Start-Process -FilePath $exe -ArgumentList '--self-test-full' -PassThru
     if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'Packaged self-test timed out' }
     if ($process.ExitCode -ne 0) { throw "Packaged self-test failed: $($process.ExitCode)" }
+    $redesignProcess = Start-Process -FilePath $exe -ArgumentList '--self-test-redesign-3' -PassThru
+    if (-not $redesignProcess.WaitForExit(90000)) { $redesignProcess.Kill(); throw 'Packaged Redesign 3 self-test timed out' }
+    if ($redesignProcess.ExitCode -ne 0) { throw "Packaged Redesign 3 self-test failed: $($redesignProcess.ExitCode)" }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'PREVIEW.txt') -Destination $bundle
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'TERMS-REVIEW.txt') -Destination $bundle
     # Collect third-party notices supplied with the Python environment; build-only dependencies are not shipped wholesale.
