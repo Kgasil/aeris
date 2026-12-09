@@ -24,6 +24,9 @@ if (-not (Test-Path -LiteralPath $catalog -PathType Leaf)) { throw 'Bundled cata
 $process = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -ArgumentList '--self-test-full' -PassThru
 if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'Full packaged UI self-test timed out.' }
 if ($process.ExitCode -ne 0) { throw "Full packaged UI self-test failed: $($process.ExitCode)" }
+$redesignProcess = Start-Process -FilePath $exe.FullName -WorkingDirectory $exe.DirectoryName -ArgumentList '--self-test-redesign-3' -PassThru
+if (-not $redesignProcess.WaitForExit(90000)) { $redesignProcess.Kill(); throw 'Redesign 3 packaged UI self-test timed out.' }
+if ($redesignProcess.ExitCode -ne 0) { throw "Redesign 3 packaged UI self-test failed: $($redesignProcess.ExitCode)" }
 [pscustomobject]@{
     mode = $Mode
     utc = [DateTime]::UtcNow.ToString('o')
@@ -31,6 +34,7 @@ if ($process.ExitCode -ne 0) { throw "Full packaged UI self-test failed: $($proc
     architecture = $env:PROCESSOR_ARCHITECTURE
     exe_sha256 = $hash.ToLowerInvariant()
     self_test_full = 'PASS'
+    self_test_redesign_3 = 'PASS'
     authenticode = (Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status.ToString()
     scope = 'Catalog and window construction only; not installation, DPAPI roundtrip, audio, AI or performance validation.'
 } | ConvertTo-Json
